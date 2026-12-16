@@ -115,12 +115,18 @@ export const NO_EPIC = ''
 
 /**
  * What the person chose for a workspace: finished work left out, the Epic filter's selection (none chosen means all),
- * and the Version override. One record per workspace under `prefs:<workspace path>` in the plugin's storage, read by
- * every surface and by the worker, which reads `version` on each request.
+ * the Version override and the Initiative picker's choice. One record per workspace under `prefs:<workspace path>` in
+ * the plugin's storage, read by every surface and by the worker, which reads `version` and `initiative` on each request.
  */
-export type Prefs = { hideDone: boolean; epics: string[]; version: VersionChoice }
+export type Prefs = {
+  hideDone: boolean
+  epics: string[]
+  version: VersionChoice
+  /** v7's Initiative picker: '' follows BMAD's active initiative, 'all' is All, else an initiative's folder. */
+  initiative: string
+}
 
-export const DEFAULT_PREFS: Prefs = { hideDone: false, epics: [], version: 'auto' }
+export const DEFAULT_PREFS: Prefs = { hideDone: false, epics: [], version: 'auto', initiative: '' }
 
 /** The storage key of a workspace's preferences. */
 export const prefsKey = (workspace: string) => `prefs:${workspace}`
@@ -129,10 +135,11 @@ const CHOICES: readonly VersionChoice[] = ['auto', 'v6', 'v7']
 
 /** The saved preferences, sound whatever was stored. */
 export function readPrefs(raw: unknown): Prefs {
-  const saved = (raw && typeof raw === 'object' ? raw : {}) as { hideDone?: unknown; epics?: unknown; version?: unknown }
+  const saved = (raw && typeof raw === 'object' ? raw : {}) as { hideDone?: unknown; epics?: unknown; version?: unknown; initiative?: unknown }
   const epics = Array.isArray(saved.epics) ? saved.epics : []
   const version = CHOICES.find((c) => c === saved.version) ?? 'auto'
-  return { hideDone: Boolean(saved.hideDone), epics: [...new Set(epics.filter((e): e is string => typeof e === 'string'))], version }
+  const initiative = typeof saved.initiative === 'string' && saved.initiative.length <= 200 && !/[\n\r]/.test(saved.initiative) ? saved.initiative : ''
+  return { hideDone: Boolean(saved.hideDone), epics: [...new Set(epics.filter((e): e is string => typeof e === 'string'))], version, initiative }
 }
 
 /** The chosen epics the list holds now, No epic among them while it holds any epic; with none on offer the selection means All. */
@@ -143,7 +150,8 @@ export const effectiveEpics = (selected: string[], items: Item[]) => {
 }
 
 /** Whether two sets of preferences say the same. */
-export const samePrefs = (a: Prefs, b: Prefs) => a.hideDone === b.hideDone && a.version === b.version && a.epics.length === b.epics.length && a.epics.every((e, i) => e === b.epics[i])
+export const samePrefs = (a: Prefs, b: Prefs) =>
+  a.hideDone === b.hideDone && a.version === b.version && a.initiative === b.initiative && a.epics.length === b.epics.length && a.epics.every((e, i) => e === b.epics[i])
 
 /** Each epic's counted progress, by epic id, when the backend counts it. */
 export type Progress = Record<string, { done: number; total: number }>
