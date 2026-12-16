@@ -147,6 +147,21 @@ export default function activate(orca: OrcaWorkerApi): void {
     }
   })
 
+  orca.panels.handle('bmad.open', async ({ id }): Promise<ActResult> => {
+    const ws = await focused(orca)
+    if (!ws) return noWorkspace
+    try {
+      const backend = await backendFor(ws.path, await choiceOf(orca, ws))
+      if (!backend) return noProject
+      const file = isValue(id) ? (await backend.show(ws.path, id))?.file : undefined
+      if (!isInside(file)) return { ok: false, problem: 'not-found' }
+      await orca.host.call('editor.open', { workspaceId: ws.id, path: file })
+      return { ok: true }
+    } catch (err) {
+      return { ok: false, ...failed(err) }
+    }
+  })
+
   orca.panels.handle('bmad.act', async (action): Promise<ActResult> => {
     const why = malformed(action)
     if (why) return invalid(why)

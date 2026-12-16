@@ -39,7 +39,9 @@ export function properties(b: ItemDetail, epic: Item | null) {
   return html`
     <dl class="props">
       ${prop(m.status_, pv('p:status', statusItems, {}, glyph(STATUS[c], `st ${c}`), html`<span class="t">${statusLabel(b.status)}</span>`))}
-      ${b.outOfSync ? prop(m.outOfSync, fixed(html`<span class="t late" title=${m.outOfSyncHint}>${m.outOfSyncHint}</span>`)) : null}
+      ${b.outOfSync
+        ? prop(m.outOfSync, fixed(html`<span class="t late" title=${m.outOfSyncHint}>${b.fileStatus ? `${m.fileSays}: ${statusLabel(b.fileStatus)}` : m.outOfSyncHint}</span>`))
+        : null}
       ${b.kind === 'story' ? prop(m.epic, fixed(epic ? swatch(epic.id) : null, html`<span class=${`t${epic ? '' : ' muted'}`}>${epic?.title ?? m.noEpic}</span>`)) : null}
       ${b.type ? prop(m.type, fixed(kindGlyph(b), html`<span class="t">${humanize(b.type)}</span>`)) : null}
       ${b.assignee ? prop(m.assignee, fixed(avatar(b.assignee), html`<span class="t">${b.assignee}</span>`)) : null}

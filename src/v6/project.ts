@@ -53,7 +53,7 @@ export interface Plan {
 }
 
 /** The epics list's files: `epics.md`, else any `*epic*.md`, else the shards in an `*epic*` folder (index.md left out). */
-async function planFiles(root: string, planning: string): Promise<string[]> {
+export async function planFiles(root: string, planning: string): Promise<string[]> {
   const dir = join(root, planning)
   const entries = await list(dir)
   if (entries.some((e) => e.isFile() && e.name === 'epics.md')) return [join(dir, 'epics.md')]

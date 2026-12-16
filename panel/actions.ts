@@ -14,6 +14,15 @@ export async function openBoard() {
   }
 }
 
+/** Open in editor: the worker asks Orca to open the item's file; a refusal shows like any other outcome. */
+export async function openFile(id: string) {
+  const r = await request('bmad.open', { id }).catch((err: Error) => ({ ok: false, problem: 'failed' as const, error: err.message }))
+  if (!r.ok) {
+    state.outcome = { problem: r.problem ?? 'failed', error: r.error }
+    render()
+  }
+}
+
 export function open(id: string) {
   state.ui.openId = id
   // What was read ahead shows now; the read below brings it up to date.

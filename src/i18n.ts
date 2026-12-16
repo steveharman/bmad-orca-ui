@@ -47,6 +47,8 @@ const en = {
   blockedReason: 'Blocked because',
   file: 'File',
   noFileYet: 'This story has no file yet.',
+  openInEditor: 'Open in editor',
+  fileSays: 'File says',
   emptyFile: 'The file is empty.',
   status_: 'Status',
   statusChanged: 'Status changed.',
@@ -120,7 +122,8 @@ const en = {
     done: 'Done',
     blocked: 'Blocked',
     dropped: 'Dropped',
-    optional: 'Optional'
+    optional: 'Optional',
+    open: 'Open'
   } as Record<string, string>,
   types: { epic: 'Epic', story: 'Story', spike: 'Spike', bug: 'Bug' } as Record<string, string>
 }
@@ -169,6 +172,8 @@ const fr: Messages = {
   blockedReason: 'Bloquée car',
   file: 'Fichier',
   noFileYet: 'Cette story n’a pas encore de fichier.',
+  openInEditor: 'Ouvrir dans l’éditeur',
+  fileSays: 'Le fichier dit',
   emptyFile: 'Le fichier est vide.',
   status_: 'Statut',
   statusChanged: 'Statut changé.',
@@ -236,7 +241,8 @@ const fr: Messages = {
     done: 'Terminée',
     blocked: 'Bloquée',
     dropped: 'Abandonnée',
-    optional: 'Facultative'
+    optional: 'Facultative',
+    open: 'Ouverte'
   },
   types: { epic: 'Epic', story: 'Story', spike: 'Spike', bug: 'Bug' }
 }
