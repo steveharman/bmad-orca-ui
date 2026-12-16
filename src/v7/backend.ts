@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import type { Backend } from '../backend'
 import { outputFolder } from '../detect'
 import '../protocol'
+import { epicDetail, storyDetail } from './detail'
 import { ScriptError, tickets } from './tickets'
 
 /**
@@ -110,7 +111,7 @@ export async function readTree(root: string, initiative?: string) {
   )
   const ids = new Set(epics.map((e) => e.id))
   const rows = [...answer.tickets, ...(answer.backlog?.tickets ?? [])]
-  return { epics, rows, items: [...epics, ...rows.map((r) => story(r, ids))] }
+  return { container, epics, rows, items: [...epics, ...rows.map((r) => story(r, ids))] }
 }
 
 /** What `tickets.py next [dir]` answers, the part Ready reads. `backlog` only comes when no dir is given. */
@@ -144,11 +145,17 @@ export const v7: Backend = {
   },
 
   async show(root, id) {
-    const { items, rows } = await readTree(root)
+    const { container, items, rows } = await readTree(root)
     const item = items.find((b) => b.id === id)
     if (!item) return null
+    if (item.kind === 'epic') return { ...item, ...(await epicDetail(root, container, item.id)) }
     const row = rows.find((r) => r.ref === id)
-    return { ...item, ...(row?.risk ? { risk: row.risk } : {}), ...(row?.blocked_reason ? { blockedReason: row.blocked_reason } : {}) }
+    return {
+      ...item,
+      ...(row?.risk ? { risk: row.risk } : {}),
+      ...(row?.blocked_reason ? { blockedReason: row.blocked_reason } : {}),
+      ...(await storyDetail(root, id))
+    }
   },
 
   async act() {
