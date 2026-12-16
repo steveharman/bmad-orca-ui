@@ -58,7 +58,7 @@ export function listView() {
     const kept = new Set(visible().items.map((b) => b.id))
     const byId = new Map(visible().items.map((b) => [b.id, b]))
     const list = (answer.ready ?? []).filter((id) => kept.has(id)).map((id) => byId.get(id)!)
-    if (!list.length) return emptyView(visibleWithDone().items.some((b) => ready.has(b.id)), visible().chosenEpics.length > 0, clearEpics, () => empty(ICON.layers, m.nothingReady, m.nothingReadyHint))
+    if (!list.length) return emptyView(visibleWithDone().items.some((b) => ready.has(b.id)), visible().chosenEpics.length > 0, clearEpics, () => empty(ICON.layers, m.nothingReady, answer.readyError ?? m.nothingReadyHint))
     return html`<div role="list" aria-label=${m.ready}>${capped('ready', list)}</div>`
   }
   if (state.ui.tab === 'epics') return epicsView()

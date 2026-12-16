@@ -97,6 +97,8 @@ declare global {
     items: Item[]
     /** The ids the Ready tab lists, in order. */
     ready: string[]
+    /** Why Ready could not be read while the rest was (v7: tickets.py refusing next, e.g. for an external store), in the script's words. */
+    readyError?: string
     /** Story statuses in order: the board's columns, the status menu. */
     statuses: StatusDef[]
     epicStatuses: StatusDef[]

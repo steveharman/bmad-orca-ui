@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import type { Backend } from '../backend'
 import { outputFolder } from '../detect'
 import '../protocol'
-import { tickets } from './tickets'
+import { ScriptError, tickets } from './tickets'
 
 /**
  * v7's story statuses in board order, each with its category. `planned` is the plugin's name for a story with no
@@ -113,12 +113,34 @@ export async function readTree(root: string, initiative?: string) {
   return { epics, rows, items: [...epics, ...rows.map((r) => story(r, ids))] }
 }
 
+/** What `tickets.py next [dir]` answers, the part Ready reads. `backlog` only comes when no dir is given. */
+type Next = { ready_to_start?: { ref: string }[]; backlog?: { ready_to_start?: { ref: string }[] } }
+
+/**
+ * What Ready lists: the refs tickets.py `next` puts in its "ready to start" group (not started, prerequisites done
+ * or in review, in build order), then the Backlog's. `ready_to_refine` is left out: BMAD refines those first.
+ */
+export async function readyOf(root: string, initiative?: string): Promise<string[]> {
+  const answer = await tickets<Next>(root, ['next', ...(initiative ? [initiative] : [])])
+  return [...(answer.ready_to_start ?? []), ...(answer.backlog?.ready_to_start ?? [])].map((r) => r.ref)
+}
+
 export const v7: Backend = {
   version: 'v7',
 
   async list(root) {
-    const { items } = await readTree(root)
-    return { items, ready: [], statuses: STATUSES, epicStatuses: EPIC_STATUSES }
+    // An external store refuses next but not status: the list still shows, and Ready says why it is empty.
+    const [{ items }, next] = await Promise.all([
+      readTree(root),
+      readyOf(root).then(
+        (ready) => ({ ready }),
+        (err: unknown) => {
+          if (err instanceof ScriptError && err.problem === 'refused') return { ready: [], readyError: err.message }
+          throw err
+        }
+      )
+    ])
+    return { items, ...next, statuses: STATUSES, epicStatuses: EPIC_STATUSES }
   },
 
   async show(root, id) {
