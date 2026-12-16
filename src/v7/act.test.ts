@@ -33,15 +33,17 @@ type On = {
   read: (f: string) => Promise<string>
   act: (a: ItemAction) => Promise<ActResult>
   list: () => Promise<{ items: Item[] }>
+  show: (id: string) => Promise<{ item: ItemDetail | null }>
 }
 
 /** A copy of fixture `name`, the worker focused on it with these preferences. */
-async function on(name: string, body: (p: On) => Promise<void>, prefs?: Record<string, JsonValue>) {
+async function on(name: string, body: (p: On) => Promise<void>, prefs?: Record<string, JsonValue>, change?: (dir: string) => Promise<unknown>) {
   const dir = await mkdtemp(join(tmpdir(), `bmad-ui-act7-${name}-`))
   await cp(join(FIXTURES, name), dir, { recursive: true })
+  await change?.(dir)
   const worker = await mountWorker(main, { host: focusOn(dir, prefs) })
   try {
-    await body({ dir, read: (f) => readFile(join(dir, f), 'utf8'), act: (a) => worker.request('bmad.act', a), list: () => worker.request('bmad.list') })
+    await body({ dir, read: (f) => readFile(join(dir, f), 'utf8'), act: (a) => worker.request('bmad.act', a), list: () => worker.request('bmad.list'), show: (id) => worker.request('bmad.show', { id }) })
   } finally {
     await worker.deactivate()
     await rm(dir, { recursive: true, force: true })
@@ -112,4 +114,151 @@ test('an unknown story is not found', async () => {
   await on('v7', async ({ act }) => {
     assert.equal((await act({ id: '9.9', action: 'status', value: 'done' })).problem, 'not-found')
   })
+})
+
+const EPIC_CART = `${CART}/epic-cart.md`
+const EPIC_PAY = '_bmad-output/initiative-checkout/tickets/epic-payments/epic-payments.md'
+
+test('an epic’s new status changes only the status line of the epic’s file', async () => {
+  await on('v7', async ({ read, act, list }) => {
+    const before = await read(EPIC_CART)
+    assert.deepEqual(await act({ id: 'epic-cart', action: 'epic-status', value: 'done' }), { ok: true })
+    assert.equal(await read(EPIC_CART), swap(before, '\nstatus: in-progress\n', '\nstatus: done\n'))
+    assert.equal(status((await list()).items, 'epic-cart'), 'done')
+  })
+})
+
+test('an epic with no status line yet gets one, at the end of its frontmatter', async () => {
+  await on('v7', async ({ read, act }) => {
+    const before = await read(EPIC_PAY)
+    assert.deepEqual(await act({ id: 'epic-payments', action: 'epic-status', value: 'in-progress' }), { ok: true })
+    assert.equal(await read(EPIC_PAY), swap(before, 'risk: high\n---\n', 'risk: high\nstatus: in-progress\n---\n'))
+  })
+})
+
+test('an epic status v7 does not allow on containers, or planned, is refused with nothing written', async () => {
+  await on('v7', async ({ dir, act }) => {
+    const before = await snapshot(dir)
+    for (const value of ['in-review', 'planned', 'review']) {
+      const answer = await act({ id: 'epic-cart', action: 'epic-status', value })
+      assert.equal(answer.ok, false)
+      assert.match(answer.error ?? '', new RegExp(value))
+    }
+    // A story id is not an epic, nor an epic a story.
+    assert.equal((await act({ id: '1.2', action: 'epic-status', value: 'done' })).problem, 'not-found')
+    assert.equal((await act({ id: 'epic-cart', action: 'status', value: 'done' })).problem, 'not-found')
+    assert.deepEqual(await snapshot(dir), before)
+  })
+})
+
+/** The Plan task of story `id` whose line holds `words`, as bmad.show gives it. */
+async function task(show: On['show'], id: string, words: string): Promise<TaskLine> {
+  const t = (await show(id)).item?.tasks?.find((x) => x.text.includes(words))
+  assert.ok(t, `no task with ${words}`)
+  return t!
+}
+
+const tick = (id: string, t: { file: string; line: number; text: string }, done: boolean): ItemAction => ({
+  id,
+  action: 'tick',
+  tick: { file: t.file, line: t.line, text: t.text, done }
+})
+
+test('ticking a Plan task changes only its checkbox, and unticking puts it back', async () => {
+  await on('v7', async ({ read, act, show }) => {
+    const before = await read(PLAN)
+    const t = await task(show, '1.2', 'recompute the total')
+    assert.equal(t.file, PLAN)
+    assert.deepEqual(await act(tick('1.2', t, true)), { ok: true })
+    assert.equal(await read(PLAN), swap(before, '- [ ] `src/cart/total.ts`', '- [x] `src/cart/total.ts`'))
+    const done = await task(show, '1.2', 'add the quantity stepper')
+    assert.deepEqual(await act(tick('1.2', done, false)), { ok: true })
+    assert.equal(await read(PLAN), swap(swap(before, '- [ ] `src/cart/total.ts`', '- [x] `src/cart/total.ts`'), '- [x] `src/cart/quantity.ts`', '- [ ] `src/cart/quantity.ts`'))
+  })
+})
+
+test('a stale tick is refused, saying the line changed, and the Plan is left alone', async () => {
+  await on('v7', async ({ dir, read, act, show }) => {
+    const t = await task(show, '1.2', 'recompute the total')
+    const file = join(dir, PLAN)
+    await writeFile(file, swap(await read(PLAN), 'recompute the total on change', 'recompute the total and tax'))
+    const before = await read(PLAN)
+    const answer = await act(tick('1.2', t, true))
+    assert.equal(answer.ok, false)
+    assert.match(answer.error ?? '', /has changed since it was read/)
+    assert.equal(await read(PLAN), before)
+  })
+})
+
+test('a checkbox outside the Plan’s Tasks, or in another file, or for another story, is refused', async () => {
+  const extra = '- [ ] a note that is not a task'
+  await on(
+    'v7',
+    async ({ dir, read, act, show }) => {
+      const before = await snapshot(dir)
+      const lines = (await read(PLAN)).split('\n')
+      const line = lines.indexOf(extra) + 1
+      assert.ok(line > 0)
+      const outside = await act(tick('1.2', { file: PLAN, line, text: extra }, true))
+      assert.equal(outside.ok, false)
+      assert.match(outside.error ?? '', /not one of the Tasks/)
+      const t = await task(show, '1.2', 'recompute the total')
+      // Another story's tick naming this Plan, and this story's tick naming another file.
+      assert.equal((await act(tick('1.1', t, true))).ok, false)
+      assert.equal((await act(tick('1.2', { ...t, file: EPIC_CART }, true))).ok, false)
+      assert.equal((await act(tick('epic-cart', t, true))).ok, false)
+      assert.deepEqual(await snapshot(dir), before)
+    },
+    undefined,
+    async (dir) => {
+      const file = join(dir, PLAN)
+      await writeFile(file, (await readFile(file, 'utf8')).replace('## Implementation Notes', `## Implementation Notes\n\n${extra}`))
+    }
+  )
+})
+
+const ONBOARDING_PLAN = '_bmad-output/initiative-onboarding/tickets/story-shoppers-sign-up-with-email-plan.md'
+
+test('in All, ids name their initiative: status, epic status and ticks land in that initiative’s files', async () => {
+  await on(
+    'v7',
+    async ({ read, act, show }) => {
+      assert.deepEqual(await act({ id: 'initiative-onboarding/1', action: 'status', value: 'in-progress' }), { ok: true })
+      assert.match(await read(ONBOARDING_PLAN), /^status: in-progress$/m)
+      const epic = await read(EPIC_CART)
+      assert.deepEqual(await act({ id: 'initiative-checkout/epic-cart', action: 'epic-status', value: 'dropped' }), { ok: true })
+      assert.equal(await read(EPIC_CART), swap(epic, '\nstatus: in-progress\n', '\nstatus: dropped\n'))
+      const plan = await read(PLAN)
+      const t = await task(show, 'initiative-checkout/1.2', 'recompute the total')
+      assert.deepEqual(await act(tick('initiative-checkout/1.2', t, true)), { ok: true })
+      assert.equal(await read(PLAN), swap(plan, '- [ ] `src/cart/total.ts`', '- [x] `src/cart/total.ts`'))
+      // A bare ref means nothing in All.
+      assert.equal((await act({ id: '1.2', action: 'status', value: 'done' })).problem, 'not-found')
+    },
+    { initiative: 'all' }
+  )
+})
+
+test('with another initiative picked, its stories are marked in its folder', async () => {
+  await on(
+    'v7',
+    async ({ read, act }) => {
+      assert.deepEqual(await act({ id: '1', action: 'status', value: 'draft' }), { ok: true })
+      assert.match(await read(ONBOARDING_PLAN), /^status: draft$/m)
+    },
+    { initiative: 'initiative-onboarding' }
+  )
+})
+
+test('a Backlog story with no Plan gets one beside it, whatever initiative is picked', async () => {
+  for (const prefs of [undefined, { initiative: 'initiative-onboarding' }, { initiative: 'all' }]) {
+    await on(
+      'v7',
+      async ({ read, act }) => {
+        assert.deepEqual(await act({ id: 'story-dark-mode.md', action: 'status', value: 'in-progress' }), { ok: true })
+        assert.equal(await read('_bmad-output/backlog/story-dark-mode-plan.md'), '---\ntitle: "Shoppers switch to dark mode"\nticket: "story-dark-mode"\nstatus: in-progress\n---\n')
+      },
+      prefs
+    )
+  }
 })

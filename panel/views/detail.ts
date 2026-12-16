@@ -43,7 +43,7 @@ export function detailView() {
     desc ? html`<div class="desc">${desc}</div>` : null,
     // v7: a story still planned has no Plan yet; BMAD writes one when its build starts.
     b.kind === 'story' && b.status === 'planned' && !b.plan ? html`<p class="empty-line">${m.noPlanYet}</p>` : null,
-    ...(b.plan?.sections ?? []).map((s, i) => section(`plan:${i}`, s.title, null, true, () => markdown(flat(s.body), openLink))),
+    ...(b.plan?.sections ?? []).map((s, i) => section(`plan:${i}`, s.title, null, true, () => markdown(flat(s.body), openLink, taskBoxes(b, b.plan?.file, s.line ?? 1)))),
     stories.length ? section('stories', m.stories, stories.length, true, () => stories.map(storyLink)) : null,
     b.retroActions?.length
       ? section('retro', m.retroActions, b.retroActions.length, true, () => html`<ul>${b.retroActions!.map((a) => html`<li>${a.text} <span class="muted">· ${statusLabel(a.status)}</span></li>`)}</ul>`)
