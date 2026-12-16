@@ -1,8 +1,8 @@
-// The only way to the worker, which runs `bd`.
+// The only way to the worker, which reads and writes the BMAD project.
 import type { PluginRequestInput, PluginRequestOutput, PluginRequests } from 'orca'
 
 // A read sent while the worker restarts can be lost: it is sent once more. Writes never are.
-const WRITES: (keyof PluginRequests)[] = ['beads.act', 'beads.create', 'beads.launch']
+const WRITES: (keyof PluginRequests)[] = ['bmad.act']
 
 export async function request<K extends keyof PluginRequests>(name: K, input?: PluginRequestInput<K>, timeoutMs = 60_000): Promise<PluginRequestOutput<K>> {
   // One call shape for every request; the typed overloads cannot take a generic name.

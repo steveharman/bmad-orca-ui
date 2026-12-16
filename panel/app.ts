@@ -1,8 +1,8 @@
-// The Beads panel. It talks only to its own worker (`orca.plugin.request`), which runs `bd`.
-// Everything bd returns is untrusted text: Preact puts it in the page as text, never as markup.
+// The BMAD panel. It talks only to its own worker (`orca.plugin.request`), which reads the BMAD project's files.
+// Everything read from them is untrusted text: Preact puts it in the page as text, never as markup.
 // This file wires the keyboard, the pointer and Orca's events, then starts the panel.
-import { back, newMemory, open, openCreate, openMemory } from './actions.ts'
-import { loadTargets, prefetch, refresh, switchWorkspace } from './data.ts'
+import { back, open } from './actions.ts'
+import { prefetch, refresh, switchWorkspace } from './data.ts'
 import { searchBox } from './dom.ts'
 import { closeMenu } from './menu.ts'
 import { render } from './render.ts'
@@ -11,28 +11,20 @@ import { loadPrefs, restore, routeOf, save, state, WIDE } from './state.ts'
 const typing = (el: Element | null): el is HTMLElement =>
   el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
 
-/** Esc steps back one level: a menu, a search, a confirmation, a field, then the view itself. */
+/** Esc steps back one level: a menu, a search, a field, then the view itself. */
 function escape() {
   const active = document.activeElement as HTMLElement | null
   if (state.menu) return closeMenu()
-  if (active?.dataset.k === 'mem:q' && state.memQuery) {
-    state.memQuery = ''
-    return render()
-  }
   if (active === searchBox() && state.ui.query) {
     state.ui.query = ''
     render()
     return save()
   }
-  if (state.closing || state.releasing || state.deleting || state.memEdit || state.forgetting) {
-    state.closing = state.releasing = state.deleting = state.memEdit = state.forgetting = null
-    return render()
-  }
   if (typing(active)) return active.blur()
-  if (state.ui.form || state.ui.openId) back()
+  if (state.ui.openId) back()
 }
 
-/** j and k move a cursor through the rows on screen; it reads ahead the task it lands on. */
+/** j and k move a cursor through the rows on screen; it reads ahead the item it lands on. */
 function moveCursor(down: boolean) {
   const rows = [...document.querySelectorAll<HTMLElement>('#view [data-row]')].map((r) => r.dataset.row!)
   if (!rows.length) return
@@ -49,17 +41,11 @@ document.addEventListener('keydown', (e) => {
   if (typing(document.activeElement)) return
   const route = routeOf()
   const listed = Boolean(state.list && !state.list.problem)
-  if (e.key === '/' && route === 'memory') {
-    e.preventDefault()
-    document.querySelector<HTMLInputElement>('[data-k="mem:q"]')?.focus()
-  } else if (e.key === '/' && route === 'list' && listed) {
+  if (e.key === '/' && route === 'list' && listed) {
     e.preventDefault()
     searchBox().focus()
     searchBox().select()
-  } else if (e.key === 'r') refresh(true)
-  else if (e.key === 'n' && route === 'memory') newMemory()
-  else if (e.key === 'm' && route !== 'form' && listed) route === 'memory' ? back() : openMemory()
-  else if (e.key === 'n' && route !== 'form' && listed) openCreate(null)
+  } else if (e.key === 'r') refresh()
   else if (['j', 'k', 'ArrowDown', 'ArrowUp'].includes(e.key) && route === 'list') {
     e.preventDefault()
     moveCursor(e.key === 'j' || e.key === 'ArrowDown')
@@ -82,15 +68,13 @@ document.addEventListener('focusin', (e) => {
   if (el) prefetch(aheadId(el))
 })
 
-orca.on?.('workspace.changed', () => {
-  void switchWorkspace()
-  if (state.ui.form?.kind === 'launch') void loadTargets()
-})
+orca.on?.('workspace.changed', () => void switchWorkspace())
 
-// Agents are what move tasks around: reload when one changes state.
-orca.on?.('agent.status.changed', refresh)
-// The other view may have changed the preferences; storage has no change events.
-window.addEventListener('focus', () => void loadPrefs().then((changed) => changed && render()))
+// The other view may have changed the preferences; storage has no change events. Coming back may also find files agents changed.
+window.addEventListener('focus', () => {
+  void loadPrefs().then((changed) => changed && render())
+  refresh()
+})
 
 // The footer's "updated 2 minutes ago".
 setInterval(() => !state.reloading && render(), 30_000)
@@ -103,7 +87,6 @@ async function start() {
   await restore()
   render()
   refresh()
-  if (state.ui.form?.kind === 'launch') void loadTargets()
 }
 
 start()

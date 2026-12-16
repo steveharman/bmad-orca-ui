@@ -1,5 +1,5 @@
 /* Orca's theme (--orca-* and a light/dark class on <html>) underneath; the category's
-   conventions on top: status glyphs, priority bars, one indigo accent. */
+   conventions on top: status glyphs, type marks, one indigo accent. */
 :root {
   --bg: var(--orca-background, #ffffff);
   --fg: var(--orca-foreground, #18181b);
@@ -78,11 +78,10 @@ header { flex: none; padding: 10px 12px 0; border-bottom: 1px solid var(--line);
 .brand { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1; }
 .brand b { font-weight: 600; font-size: 13px; }
 .brand span { color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.brand .ver { flex: none; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; }
 .ib { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius); color: var(--subtle); flex: none; }
 .ib:hover { background: var(--hover); color: var(--fg); }
 .ib:active { background: var(--press); }
-.ib.sync { width: auto; min-width: 28px; padding: 0 6px; display: flex; gap: 4px; font-size: 11px; }
-.ib.sync .spin { display: grid; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .search { position: relative; margin: 0 0 8px; }
@@ -125,7 +124,7 @@ footer .keys span { display: flex; align-items: center; gap: 4px; }
 footer kbd { font-size: 11px; padding: 1px 4px; border-bottom-width: 1px; }
 
 /* ---------- the big view, in the middle of Orca ---------- */
-/* One header row (where, which view, search, memory, new), then the filter chips. */
+/* One header row (where, which layout, search), then the filter chips. */
 .wide-h { flex: none; padding: 0 20px; border-bottom: 1px solid var(--line); }
 .wide-h .bar { gap: 16px; min-height: 48px; margin: 0; }
 .wide-h .brand { flex: none; }
@@ -178,7 +177,7 @@ button.epic-title:hover .t { text-decoration: underline; text-underline-offset: 
 .epic-progress .bar-fill { display: block; height: 100%; border-radius: 4px; }
 .epic-empty { padding: 10px 20px 12px 52px; }
 
-/* A task, a form or the memory takes the whole tab, its text at reading width. */
+/* An open item takes the whole tab, its text at reading width. */
 .page-view .topbar { padding: 0 14px; height: 44px; }
 .page-view > div > .doc, .page-view .form { max-width: 760px; margin: 0 auto; padding: 24px 32px 40px; }
 /* The title leads at any width; the rail sits beside the text, or between title and text when narrow. */
@@ -261,17 +260,12 @@ button.epic-title:hover .t { text-decoration: underline; text-underline-offset: 
 .row .meta { grid-column: 4 / 6; display: flex; flex-wrap: nowrap; overflow: hidden; align-items: center; gap: 8px; margin-top: 3px; font-size: 12px; color: var(--subtle); min-width: 0; }
 .row .meta > * { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; flex: 0 1 auto; }
 .row .meta > .chip { flex-shrink: 1000; border: 0; padding: 0; height: auto; border-radius: 0; font-size: inherit; }
-.row .meta > .waits, .row .meta > .launched { flex: none; }
+.row .meta > .waits { flex: none; }
 .row .meta .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .waits { color: var(--subtle); }
-.launched { color: var(--accent-text); }
 .due { color: var(--subtle); }
 .ib[aria-pressed='true'] { background: var(--press); color: var(--fg); }
-.mem-intro { margin: 0 0 12px; color: var(--subtle); font-size: 12px; }
 .doc > .search { margin: 0 0 12px; }
-.mem { padding: 10px 0 12px; border-top: 1px solid var(--line); }
-.mem-head { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 2px 0; }
-.mem-key { color: var(--subtle); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc > .sheet { margin-bottom: 12px; }
 .late, .due.late { color: var(--danger); }
 .pv.labels { flex-wrap: wrap; height: auto; min-height: 28px; padding: 4px 6px; gap: 4px; }
@@ -287,13 +281,12 @@ button.epic-title:hover .t { text-decoration: underline; text-underline-offset: 
 .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.danger-solid:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 88%, #000); }
 
-.prio { color: var(--subtle); }
-.prio.p0 { color: var(--urgent); }
 .st { color: var(--subtle); }
 .st.doing { color: var(--doing); }
-.st.waiting { color: var(--waiting); }
+.st.review { color: var(--accent); }
+.st.blocked { color: var(--waiting); }
 .st.done { color: var(--accent); }
-.st.pinned { color: var(--accent); }
+.row .tm.epic, .card-meta .tm.epic { color: var(--accent-text); }
 
 .chip { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 10px; border: 1px solid var(--line); font-size: 12px; color: var(--subtle); max-width: 100%; }
 .chip .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -423,17 +416,6 @@ button.pv:hover .down, button.pv:focus-visible .down, button.pv[aria-expanded='t
 .link-row { display: flex; align-items: center; gap: 2px; }
 .link-row .link { flex: 1; min-width: 0; }
 
-.comment { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 8px; padding: 6px 0 8px; }
-.comment .who { font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
-.comment .who time { font-weight: 400; color: var(--subtle); font-size: 12px; }
-.comment .md { grid-column: 2; }
-.composer { border: 1px solid var(--line); border-radius: 8px; background: var(--field); margin-top: 6px; }
-.composer:focus-within { border-color: var(--accent); background: var(--bg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-.composer textarea { border: 0; background: none; width: 100%; min-height: 34px; max-height: 240px; field-sizing: content; resize: none; padding: 7px 10px; outline: none; display: block; line-height: 1.5; }
-.composer:focus-within textarea, .composer.has textarea { min-height: 72px; }
-.composer:not(:focus-within):not(.has) .foot { display: none; }
-.composer textarea::placeholder { color: var(--subtle); }
-.composer .foot { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 6px 10px; font-size: 12px; color: var(--subtle); }
 .facts { margin-top: 16px; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 0; font-size: 12px; }
 .facts dt { color: var(--subtle); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -492,5 +474,5 @@ button.pv:hover .down, button.pv:focus-visible .down, button.pv[aria-expanded='t
   @keyframes pop { from { transform: translateY(-3px); opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  footer .spinner, .ib.sync .spin { animation-duration: 2.4s; }
+  footer .spinner { animation-duration: 2.4s; }
 }

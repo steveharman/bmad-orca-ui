@@ -1,181 +1,141 @@
-// The panel <-> worker contract, declared once: src/panel.tsx and src/worker.ts both read it.
+// The panel <-> worker contract, declared once: the panel (panel/*.ts) and src/worker.ts both read it.
+// The words are BMAD's, as GLOSSARY.md defines them: an Item is a Story or an Epic.
 export {}
 
 declare global {
-  /** One row of `bd list --json`, trimmed to what the panel shows. */
-  interface Bead {
+  /** The BMAD Method layout a workspace uses. */
+  type BmadVersion = 'v6' | 'v7'
+
+  /** The per-workspace Version override: Auto lets detection decide. */
+  type VersionChoice = 'auto' | 'v6' | 'v7'
+
+  /**
+   * How a status behaves. Each backend declares its version's native statuses in order, each with one of these:
+   * side panel groups use the categories, board columns and status menus use the native statuses.
+   */
+  type StatusCategory = 'todo' | 'doing' | 'review' | 'done' | 'blocked' | 'dropped'
+
+  /** One native status of the workspace's BMAD version, and its category. */
+  type StatusDef = { name: string; category: StatusCategory }
+
+  /** One row of the list: a Story (or v7 spike, bug) or an Epic. */
+  interface Item {
     id: string
+    kind: 'story' | 'epic'
     title: string
+    /** A native status of the version, one of the list answer's `statuses` (`epicStatuses` for an epic). */
     status: string
-    priority: number
-    issue_type?: string
-    /** The id of the bead this one is a child of. */
-    parent?: string
-    /** Ids of the unfinished beads this one waits on (its open `blocks` dependencies). */
-    waits_on?: string[]
+    /** The id of the Epic a story belongs to; none for a Backlog item. */
+    epic?: string
+    /** v7's story type: story, spike or bug. */
+    type?: string
     assignee?: string
+    /** v6: the story file's own status disagrees with Sprint status (which wins). */
+    outOfSync?: boolean
+    /** An epic's Retrospective state, e.g. optional or done. */
+    retrospective?: string
+    /** When its file last changed, ISO; the panel shows the latest moved first. */
+    updated_at?: string
+    /** Until the Epic filter replaces the Label filter (bmadui-7e8.8); no backend sets it. */
     labels?: string[]
-    /** ISO date the task is due. */
-    due_at?: string
-    updated_at: string
   }
 
-  /** A bead linked to another one; `dependency_type` is `blocks`, `parent-child`, `related`... */
-  interface BeadLink {
-    id: string
-    title: string
-    status: string
-    dependency_type: string
-  }
-
-  /** `bd show --json` of one bead. */
-  interface BeadDetail extends Bead {
-    description?: string
-    design?: string
-    acceptance_criteria?: string
-    notes?: string
-    created_at: string
-    created_by?: string
-    owner?: string
-    closed_at?: string
-    /** Hidden from `bd ready` until then. */
-    defer_until?: string
-    estimated_minutes?: number
-    external_ref?: string
-    spec_id?: string
-    /** Free key/values set with `bd update --set-metadata`. */
-    metadata?: Record<string, unknown>
-    close_reason?: string
-    /** What this bead depends on: its parent, its blockers. */
-    dependencies?: BeadLink[]
-    /** What depends on this bead: its children, what it blocks. */
-    dependents?: BeadLink[]
-    /** Oldest first, as bd lists them. */
-    comments?: BeadComment[]
-  }
-
-  interface BeadComment {
-    id: string
-    author: string
+  /** A checkbox line of a story or a Plan: a Task, or a Subtask under one. */
+  interface TaskLine {
+    /** The file it sits in, relative to the workspace. */
+    file: string
+    /** 1-based line number in that file. */
+    line: number
+    /** The line as read, so a tick on a file that changed since is refused rather than hitting the wrong line. */
     text: string
-    created_at: string
+    done: boolean
+    /** 0 for a Task, 1 and more for its Subtasks. */
+    depth: number
   }
 
-  /** Why the worker has nothing to show; `error` keeps bd's own words for the details. */
-  type BeadsProblem = 'no-workspace' | 'no-database' | 'no-bd' | 'not-found' | 'failed'
+  /** One Item in full: its properties, then the markdown it is read from. */
+  interface ItemDetail extends Item {
+    /** The story or epic file, relative to the workspace; none while a story has no file yet. */
+    file?: string
+    /** That file's markdown, rendered by the panel. */
+    body?: string
+    /** v7: the Plan's sections, after the story. */
+    plan?: { file: string; sections: { title: string; body: string }[] }
+    tasks?: TaskLine[]
+    /** v7 */
+    risk?: string
+    /** v7 */
+    blockedReason?: string
+    /** v6: an epic's open retrospective action items. */
+    retroActions?: { text: string; status: string }[]
+  }
 
-  /** One change to one bead, run as a bd command by the worker. */
-  type BeadAction = {
+  /** A v7 Initiative, for the Initiative picker. */
+  type Initiative = { id: string; title: string; active: boolean }
+
+  /** Why the worker has nothing to show, or did not write; `error` keeps the details. */
+  type BmadProblem = 'no-workspace' | 'no-project' | 'not-found' | 'read-only' | 'refused' | 'failed'
+
+  /**
+   * The only writes there are: a story's status, an epic's status, a tick.
+   * `value`: the new native status. `tick`: the checkbox line as last read, and whether it becomes done.
+   */
+  type ItemAction = {
     id: string
-    action:
-      | 'claim'
-      | 'close'
-      | 'reopen'
-      | 'priority'
-      | 'assign-me'
-      | 'unassign'
-      | 'comment'
-      | 'edit'
-      | 'block'
-      | 'unblock'
-      | 'release'
-      | 'duplicate'
-      | 'supersede'
-      | 'status'
-      | 'assign'
-      | 'parent'
-      | 'label-add'
-      | 'label-remove'
-      | 'field'
-      | 'link'
-      | 'unlink'
-      | 'delete'
-    reason?: string
-    /** The comment to add, in markdown. */
-    text?: string
-    priority?: number
-    /** The other bead: the blocker or related task to add or remove, the canonical one, the replacement, the new parent (empty: none). */
-    other?: string
-    /** `status`: the new status. `assign`: who. `label-*`: the label. `field`: the value, empty to clear. */
+    action: 'status' | 'epic-status' | 'tick'
     value?: string
-    /** For `field`: which one. */
-    field?: 'due' | 'defer' | 'estimate' | 'external-ref' | 'spec-id'
-    /** For `edit`: the fields to write; an empty string clears a text field. */
-    fields?: { title?: string; type?: string; description?: string; acceptance?: string; design?: string; notes?: string }
+    tick?: { file: string; line: number; text: string; done: boolean }
   }
 
   /** What a write answers: ok, or why not. */
-  type ActResult = { ok: boolean; problem?: BeadsProblem; error?: string }
+  type ActResult = { ok: boolean; problem?: BmadProblem; error?: string }
 
-  /** A status a workspace adds with `bd config set status.custom`; its category says how it behaves. */
-  type CustomStatus = { name: string; category: 'active' | 'wip' | 'done' | 'frozen' }
-
-  /** A worktree of the focused workspace's repository an agent can start in. */
-  type LaunchTarget = { id: string; name: string; branch: string | null }
+  /** What a backend reads for the list; the worker adds the workspace, the version and the revision. */
+  type ListData = {
+    items: Item[]
+    /** The ids the Ready tab lists, in order. */
+    ready: string[]
+    /** Story statuses in order: the board's columns, the status menu. */
+    statuses: StatusDef[]
+    epicStatuses: StatusDef[]
+    /** v7 only. */
+    initiatives?: Initiative[]
+    /** Each epic's progress, when the backend counts more than the loaded stories. */
+    epics?: Record<string, { done: number; total: number }>
+    /** Set when writes are off, saying why (v7 without uv or the ticket script). */
+    readOnly?: string
+  }
 }
 
 declare module 'orca' {
   interface PluginRequests {
-    /** Every bead of the focused workspace, the ids `bd ready` lists, or why there are none. */
-    'beads.list': {
-      /** `me`: who bd writes as, so the panel can show a claim or a comment as yours before bd answers. */
-      /** `since`: the version the panel holds; an unchanged list then comes back as `unchanged`, without its beads. */
-      /** `closedDays`: how far back closed tasks are loaded, 7 by default, 0 for all of them. */
-      /** `fetch`: look at the remote now (seconds on the network) instead of at most every 10 minutes. */
-      input: { since?: string; closedDays?: number; fetch?: boolean }
-      /** `closedTotal`: every closed task, loaded or not. `epics`: each epic's progress over all its children. */
-      output: {
+    /** Every Item of the focused workspace, and what Ready lists, or why there are none. */
+    'bmad.list': {
+      /** `since`: the revision the panel holds; an unchanged list then comes back as `unchanged`, without its items. */
+      input: { since?: string }
+      output: Partial<ListData> & {
         workspace: string | null
-        beads: Bead[]
+        items: Item[]
         ready: string[]
-        version?: string
+        /** The BMAD version read, after the Version override. */
+        bmad?: BmadVersion
+        revision?: string
         unchanged?: boolean
-        me?: string
-        statuses?: CustomStatus[]
-        types?: string[]
         /** The git repository the workspace belongs to, shared by its worktrees: what per-project preferences key on. */
         project?: string
-        closedDays?: number
-        closedTotal?: number
-        epics?: Record<string, { done: number; total: number }>
-        /** The database has a Dolt remote to sync with. */
-        remote?: boolean
-        /** It has commits not sent to the remote since the last push or sync this machine knows of. */
-        unpushed?: boolean
-        /** How many commits those are, when the `dolt` CLI can count them. */
-        ahead?: number
-        /** How many of the remote's commits it lacks, as of the last look at the remote; unknown until one succeeds. */
-        behind?: number
-        problem?: BeadsProblem
+        problem?: BmadProblem
         error?: string
       }
     }
-    /** The focused workspace's folder, without running bd: on a switch, the panel shows what it kept for it at once. */
-    'beads.workspace': { output: { workspace: string | null } }
-    /** One bead in full. */
-    'beads.show': { input: { id: string }; output: { bead: BeadDetail | null; problem?: BeadsProblem; error?: string } }
-    /** Claim, close, reopen, reprioritize or (un)assign a bead. */
-    'beads.act': { input: BeadAction; output: ActResult }
-    /** A new bead, optionally the child of `parent`. */
-    'beads.create': {
-      input: { title: string; type: string; priority: number; parent?: string; description?: string; labels?: string[]; due?: string; estimate?: number }
-      output: ActResult & { id?: string }
+    /** The focused workspace's folder and BMAD version, without reading the project: on a switch, the panel shows what it kept at once. */
+    'bmad.workspace': {
+      output: { workspace: string | null; bmad: BmadVersion | null; choice: VersionChoice; readOnly?: string; problem?: BmadProblem }
     }
-    /** Where and with what an agent can start: the repository's worktrees (focused first) and the enabled agents. */
-    'beads.targets': {
-      output: { current: string | null; workspaces: LaunchTarget[]; agents: { id: string; name: string }[]; defaultAgent: string | null }
-    }
-    /** The workspace's beads memories (`bd memories`), the facts `bd prime` gives every agent, sorted by key. */
-    /** Opens the big view in the middle of Orca: the board editor on the workspace's `.beads-board` file. */
-    'beads.board': { output: ActResult }
-    /** Pulls the remote's Dolt commits, checks for conflicts, pushes this database's (`bd sync`). */
-    'beads.sync': { output: ActResult }
-    /** Closed tasks older than the loaded window that match a search, so an old task is still found. */
-    'beads.searchClosed': { input: { q: string; before: string }; output: { beads: Bead[]; problem?: BeadsProblem; error?: string } }
-    'beads.memories': { output: { memories: { key: string; value: string }[]; problem?: BeadsProblem; error?: string } }
-    /** Stores a memory (a new one, or an existing key updated in place) or forgets one. */
-    'beads.memory': { input: { action: 'remember' | 'forget'; key?: string; value?: string }; output: ActResult }
-    /** Starts `agent` with `prompt` in worktree `target`, or in a new worktree `name` when target is "new". */
-    'beads.launch': { input: { agent: string; prompt: string; target: string; name?: string }; output: ActResult & { where?: string } }
+    /** One Item in full. */
+    'bmad.show': { input: { id: string }; output: { item: ItemDetail | null; problem?: BmadProblem; error?: string } }
+    /** Changes a story's or an epic's status, or ticks a Task. */
+    'bmad.act': { input: ItemAction; output: ActResult }
+    /** Opens the full-screen view in the middle of Orca: the board editor on the workspace's `.bmad-board` file. */
+    'bmad.board': { output: ActResult }
   }
 }

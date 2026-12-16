@@ -10,7 +10,7 @@ const dismiss = () => {
   render()
 }
 
-/** A success fades after a few seconds; a failure stays until closed, bd's words folded under it. */
+/** A success fades after a few seconds; a failure stays until closed, the worker's words folded under it. */
 export function Toast() {
   const o = state.outcome
   useEffect(() => {
@@ -21,7 +21,7 @@ export function Toast() {
   if (!o || (!o.problem && !o.notice)) return null
   const m = t()
   if (!o.problem) return html`<div class="toast" role="status">${glyph(ICON.check)}<div class="body">${o.notice}</div></div>`
-  const text = o.problem === 'no-workspace' ? m.noWorkspaceShort : /blocked by/i.test(o.error ?? '') ? m.stillBlocked : m.actionFailed
+  const text = o.problem === 'no-workspace' ? m.noWorkspaceShort : o.problem === 'read-only' ? m.readOnlyShort : m.actionFailed
   return html`
     <div class="toast err" role="alert">
       ${glyph(ICON.warning)}

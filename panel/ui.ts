@@ -1,47 +1,30 @@
-// Pieces every view shares: state glyphs, avatars, sections, empty and loading states.
-import { categoryOf, isDoing, isDone, initials, hue, own, widerWindow } from '../src/model.ts'
-import type { SectionKey } from '../src/model.ts'
-import { ICON, PRIORITY, STATUS, TYPE_ICON } from './glyphs.ts'
+// Pieces every view shares: status and type glyphs, avatars, sections, empty and loading states.
+import { categoryOf, initials, hue, own } from '../src/model.ts'
+import { ICON, STATUS, TYPE_ICON } from './glyphs.ts'
 import { back } from './actions.ts'
-import { refresh, showOlderDone } from './data.ts'
+import { refresh } from './data.ts'
 import { glyph, html } from './dom.ts'
 import type { Child } from './dom.ts'
 import { render } from './render.ts'
 import { state, t } from './state.ts'
 import { copy } from './toast.ts'
 
-/** A name bd keeps made readable: awaiting_review → Awaiting review. */
+/** A name the files keep made readable: ready-for-dev → Ready for dev. */
 export const humanize = (s: string) => s.replace(/[_-]+/g, ' ').replace(/^./, (c) => c.toUpperCase())
-/** A status in words: Orca's language for bd's own, the name made readable for a custom one. */
+/** A native status in words: Orca's language for the ones it knows, the name made readable otherwise. */
 export const statusLabel = (s: string) => own(t().status, s) ?? humanize(s)
-/** A type in words, the same way. */
-export const typeLabel = (ty = 'task') => own(t().types, ty) ?? humanize(ty)
-/** A type's icon; a custom type gets the task's. */
-export const typeIcon = (ty = 'task') => own(TYPE_ICON, ty) ?? ICON.task
 
-type StatusKind = keyof typeof STATUS
-
-/** The glyph a task's state gets: waiting tells an open task that cannot start yet. */
-export function statusKind(b: { id: string; status: string }, ready: Set<string> | null): StatusKind {
-  // Custom statuses take the glyph of their category: a review moves, shipped is done, parked is set aside.
-  const category = categoryOf(b.status)
-  if (isDone(b)) return 'done'
-  if (isDoing(b)) return 'doing'
-  if (b.status === 'pinned') return 'pinned'
-  if (category === 'frozen') return 'deferred'
-  if (b.status === 'blocked' || (ready && category === 'active' && !ready.has(b.id))) return 'waiting'
-  return 'open'
+/** A status's glyph, by its category. */
+export const statusGlyph = (b: { status: string }) => {
+  const c = categoryOf(b.status)
+  return glyph(STATUS[c], `st ${c}`)
 }
 
-export const statusGlyph = (b: { id: string; status: string }, ready: Set<string> | null) => {
-  const k = statusKind(b, ready)
-  return glyph(STATUS[k], `st ${k}`)
-}
-
-export const prioGlyph = (p: number) => {
-  const i = Math.min(Math.max(p ?? 2, 0), 4)
-  const name = t().priorities[i]
-  return html`<span class=${`prio p${i}`} title=${name} aria-label=${name} role="img" dangerouslySetInnerHTML=${{ __html: PRIORITY[i] }} />`
+/** What an item is, where Beads UI drew priority: an epic, a story, or v7's spike or bug. */
+export function kindGlyph(b: Item) {
+  const kind = b.kind === 'epic' ? 'epic' : (b.type ?? 'story')
+  const label = own(t().types, kind) ?? humanize(kind)
+  return html`<span class=${`tm ${kind}`} title=${label} aria-label=${label} role="img" dangerouslySetInnerHTML=${{ __html: own(TYPE_ICON, kind) ?? TYPE_ICON.story }} />`
 }
 
 /** An epic's colour, the same everywhere it shows: dot, icon, progress. */
@@ -49,31 +32,17 @@ export const epicColor = (id: string) => `hsl(${hue(id)} 58% 52%)`
 
 export const swatch = (id: string) => html`<span class="swatch" style=${`background:${epicColor(id)}`} aria-hidden="true" />`
 
-/** Each state group's glyph: the list's headers, the board's columns, the filters, the epic counts. */
-export const GROUP_MARK = { doing: 'doing', todo: 'open', blocked: 'waiting', done: 'done' } as const
-/** A group's glyph: a custom status's group takes its category's. */
-const groupMark = (k: SectionKey) => own<StatusKind>(GROUP_MARK, k) ?? statusKind({ id: '', status: k }, null)
-export const groupGlyph = (k: SectionKey) => glyph(STATUS[groupMark(k)], `st ${groupMark(k)}`)
-export const groupIcon = (k: SectionKey) => ({ icon: STATUS[groupMark(k)], iconClass: `st ${groupMark(k)}` })
-export function groupNames(): Record<'doing' | 'todo' | 'blocked' | 'done', string> {
-  const m = t()
-  return { doing: m.inProgress, todo: m.todo, blocked: m.blocked, done: m.done }
-}
-/** Any group's name, a custom status's included. */
-export const groupName = (k: SectionKey) => own<string>(groupNames(), k) ?? statusLabel(k)
+/** Each category's glyph: the list's headers, the filters, the epic counts. */
+export const groupGlyph = (k: StatusCategory) => glyph(STATUS[k], `st ${k}`)
+export const groupIcon = (k: StatusCategory) => ({ icon: STATUS[k], iconClass: `st ${k}` })
+/** A category's name. */
+export const groupName = (k: StatusCategory) => t().category[k]
 
-/** "Nov 25", for due dates on rows and cards. */
-export const shortDate = (iso: string) => new Date(iso).toLocaleDateString(orca.locale || 'en', { day: 'numeric', month: 'short' })
-
-/** The mark a bug or an epic gets before its title; other types show only in the task. */
-export function typeMark(type?: string) {
-  if (type !== 'bug' && type !== 'epic') return null
-  const label = t().types[type] ?? type
-  return html`<span class=${`tm ${type}`} title=${label} role="img" aria-label=${label} dangerouslySetInnerHTML=${{ __html: TYPE_ICON[type] }} />`
-}
+/** A board column's glyph and name: a native status. */
+export const columnGlyph = (status: string) => statusGlyph({ status })
 
 /** An epic's progress bar, coloured like the epic. */
-export function epicBar(epic: Bead, done: number, total: number) {
+export function epicBar(epic: Item, done: number, total: number) {
   const pct = total ? Math.round((done / total) * 100) : 0
   return html`<span class="bar-track" role="progressbar" aria-label=${t().epicProgress(epic.title)} aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100">
     <span class="bar-fill" style=${`display:block;width:${pct}%;background:${epicColor(epic.id)}`} />
@@ -84,7 +53,7 @@ export function epicBar(epic: Bead, done: number, total: number) {
 export const moreButton = (key: string, step: number, rest: number, onMore: () => void) =>
   html`<button key="more" class="more-rows" type="button" data-k=${`more:${key}`} onClick=${onMore}>${t().showMore(Math.min(rest, step), rest)}</button>`
 
-/** The workspace folder's name, beside "Beads". */
+/** The workspace folder's name, beside "BMAD". */
 export const wsName = () => (state.ws ? (state.ws.split('/').filter(Boolean).pop() ?? '') : '')
 
 export const avatar = (name?: string) =>
@@ -102,8 +71,6 @@ export function ago(at: number) {
   return rtf().format(Math.round(s / 86400), 'day')
 }
 
-export const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(orca.locale || 'en', { dateStyle: 'medium', timeStyle: 'short' }) : null)
-
 /** A placeholder bar, drawn with the geometry of what replaces it. */
 const bar = (width: string, cls = '') => html`<i class=${`sk${cls ? ` ${cls}` : ''}`} style=${`width:${width}`} />`
 
@@ -117,33 +84,20 @@ export function listSkeleton() {
     </div>
   `
   return html`
-    <div role="status" aria-label=${t().loadingBeads} aria-busy="true">
+    <div role="status" aria-label=${t().loadingItems} aria-busy="true">
       ${group('72px')}${row('64%', '38%')}${row('78%')}${row('52%', '30%')}${group('48px')}${group('56px')}
     </div>
   `
 }
 
-/** A task as it will arrive: title, properties, actions, description; the title is real when the list knows it. */
-export function detailSkeleton(known?: Bead) {
+/** An item as it will arrive: title, properties, text; the title is real when the list knows it. */
+export function detailSkeleton(known?: Item) {
   const prop = (w: string) => html`<dt>${bar('52px')}</dt><dd><span class="pv">${bar('14px', 'sk-dot')}${bar(w)}</span></dd>`
   return html`
-    <div role="status" aria-label=${t().loadingBead(state.ui.openId ?? '')} aria-busy="true">
+    <div role="status" aria-label=${t().loadingItem(state.ui.openId ?? '')} aria-busy="true">
       ${known ? html`<h1>${known.title}</h1>` : html`<div class="sk-h1">${bar('68%', 'sk-title-lg')}</div>`}
-      <dl class="props">${prop('84px')}${prop('56px')}${prop('96px')}${prop('48px')}${prop('120px')}</dl>
-      <div class="acts">${bar('84px', 'sk-btn')}${bar('76px', 'sk-btn')}</div>
+      <dl class="props">${prop('84px')}${prop('56px')}${prop('96px')}</dl>
       <div class="desc sk-lines">${bar('96%')}${bar('88%')}${bar('42%')}</div>
-    </div>
-  `
-}
-
-/** Memories as they will arrive: a key, then a line or two of text. */
-export function memorySkeleton() {
-  const item = (lines: string[]) => html`<div class="mem sk-lines">${bar('76px')}${lines.map((w) => bar(w))}</div>`
-  return html`
-    <div role="status" aria-label=${t().memory} aria-busy="true">
-      <div class="mem-intro">${bar('62%')}</div>
-      <div class="sk-search" />
-      ${item(['92%', '54%'])}${item(['70%'])}${item(['88%', '36%'])}
     </div>
   `
 }
@@ -159,21 +113,22 @@ export function empty(icon: string, title: string, hint?: string | null, ...extr
   `
 }
 
-const PROBLEMS = () => {
+const PROBLEMS = (): Record<BmadProblem, [string, string, string, string?]> => {
   const m = t()
   return {
     'no-workspace': [ICON.folder, m.noWorkspace, m.noWorkspaceHint],
-    'no-database': [ICON.layers, m.noDatabase, m.noDatabaseHint, 'bd init'],
-    'no-bd': [ICON.wrench, m.noBd, m.noBdHint, 'brew install beads'],
+    'no-project': [ICON.layers, m.noProject, m.noProjectHint],
     'not-found': [ICON.search, m.notFound, m.notFoundHint],
+    'read-only': [ICON.wrench, m.readOnly, m.readOnlyHint],
+    refused: [ICON.warning, m.refused, m.refusedHint],
     failed: [ICON.warning, m.failed, m.failedHint]
   }
 }
 
-/** A friendly empty state; bd's raw words stay one click away for whoever wants them. */
-export function problemState(problem: BeadsProblem, error?: string, id?: string) {
+/** A friendly empty state; the worker's raw words stay one click away for whoever wants them. */
+export function problemState(problem: BmadProblem, error?: string, id?: string) {
   const m = t()
-  const [icon, title, hint, command] = PROBLEMS()[problem] ?? PROBLEMS().failed
+  const [icon, title, hint, command] = own(PROBLEMS(), problem) ?? PROBLEMS().failed
   return html`
     <div>
       ${empty(
@@ -183,7 +138,7 @@ export function problemState(problem: BeadsProblem, error?: string, id?: string)
         command
           ? html`<span class="cmd">
               <code>${command}</code>
-              <button class="ib" type="button" aria-label=${m.copyId} title=${command} onClick=${() => copy(command)} dangerouslySetInnerHTML=${{ __html: ICON.copy }} />
+              <button class="ib" type="button" aria-label=${m.copy} title=${command} onClick=${() => copy(command)} dangerouslySetInnerHTML=${{ __html: ICON.copy }} />
             </span>`
           : null,
         html`<button class="btn" type="button" onClick=${refresh}>${glyph(ICON.refresh)}${m.retry}</button>`
@@ -193,7 +148,7 @@ export function problemState(problem: BeadsProblem, error?: string, id?: string)
   `
 }
 
-/** The bar on top of a task, the memory and the forms: back, where you are, and what can be done here. */
+/** The bar on top of an item: back, where you are, and what can be done here. */
 export function topbar(crumbs: Child, ...right: Child[]) {
   const m = t()
   return html`
@@ -205,7 +160,7 @@ export function topbar(crumbs: Child, ...right: Child[]) {
   `
 }
 
-/** A titled part of a task that folds; it remembers being folded while the task stays open. */
+/** A titled part of an item that folds; it remembers being folded while the item stays open. */
 export function section(key: string, title: string, count: number | string | null, defaultOpen: boolean, body: () => Child, end?: Child) {
   const isOpen = state.secs[key] ?? defaultOpen
   const toggle = () => {
@@ -222,18 +177,4 @@ export function section(key: string, title: string, count: number | string | nul
       ${isOpen ? html`<div class="sec-b">${body()}</div>` : null}
     </section>
   `
-}
-
-/** Beside "Done": how far back it reaches, with every closed task counted in the tooltip. */
-export function doneWindow() {
-  const m = t()
-  const days = state.ui.closedDays
-  return days ? html`<span class="window" title=${m.closedTotal(state.list?.closedTotal ?? 0)}>${m.lastDays(days)}</span>` : null
-}
-
-/** Under the done tasks: load the next, wider window of them, until all show. */
-export function olderDone() {
-  const next = widerWindow(state.ui.closedDays)
-  if (next === null) return null
-  return html`<button class="more-rows older" type="button" data-k="older-done" onClick=${showOlderDone}>${t().olderDone(next)}</button>`
 }

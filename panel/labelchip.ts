@@ -1,6 +1,7 @@
 // The Label filter chip: tick several labels, kept in the workspace's shared preferences. The full-screen filter bar and the side panel's tab row both draw it.
+// No BMAD backend gives items labels, so it stays hidden until bmadui-7e8.8 turns it into the Epic filter.
 import { labelsIn, NO_LABEL } from '../src/model.ts'
-import { beads, visible } from './data.ts'
+import { items as allItems, visible } from './data.ts'
 import { anchorOf, glyph, html } from './dom.ts'
 import { ICON } from './glyphs.ts'
 import { isOpen, openMenu } from './menu.ts'
@@ -28,10 +29,10 @@ function items(labels: string[]): MenuItem[] {
   return [{ label: m.all, check: on.length === 0, run: clearLabels }, { label: m.noLabel, ...toggle(NO_LABEL) }, 'sep', ...labels.map((l) => ({ label: l, ...toggle(l) }))]
 }
 
-/** The chip: the label's name when one is chosen, a count when several; a × clears them. Nothing while no bead carries a label. It shows the effective selection: chosen labels no loaded bead carries stay stored but are not applied. */
+/** The chip: the label's name when one is chosen, a count when several; a × clears them. Nothing while no item carries a label. It shows the effective selection: chosen labels no loaded item carries stay stored but are not applied. */
 export function labelChip() {
   const m = t()
-  const labels = labelsIn(beads())
+  const labels = labelsIn(allItems())
   const chosen = visible().labels
   if (!labels.length) return null
   const value = chosen.length === 0 ? null : chosen.length === 1 ? (chosen[0] === NO_LABEL ? m.noLabel : chosen[0]) : m.nLabels(chosen.length)

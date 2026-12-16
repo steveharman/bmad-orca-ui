@@ -1,14 +1,14 @@
-// The list: All grouped by state, Ready, Epics, and search results.
-import { byPriority, sections, byWorkOrder, isCustom, isDoing } from '../../src/model.ts'
-import { ICON, STATUS } from '../glyphs.ts'
-import { open, openCreate } from '../actions.ts'
-import { epicFor, readySet, search, visible, visibleWithDone, shortId, shownList, titleOf, epicProgress } from '../data.ts'
+// The list: All grouped by status category, Ready, Epics, and search results.
+import { sections, byWorkOrder } from '../../src/model.ts'
+import { ICON } from '../glyphs.ts'
+import { open } from '../actions.ts'
+import { epicFor, readySet, search, visible, visibleWithDone, shortId, shownList, epicProgress } from '../data.ts'
 import { glyph, html, memo } from '../dom.ts'
 import type { Child } from '../dom.ts'
 import { clearLabels } from '../labelchip.ts'
 import { render } from '../render.ts'
 import { save, state, t, WIDE } from '../state.ts'
-import { avatar, empty, listSkeleton, prioGlyph, problemState, statusGlyph, statusKind, statusLabel, swatch, moreButton, groupName, groupGlyph, shortDate, typeMark, epicColor, epicBar, doneWindow, olderDone } from '../ui.ts'
+import { avatar, empty, listSkeleton, problemState, statusGlyph, statusLabel, swatch, moreButton, groupName, groupGlyph, kindGlyph, epicColor, epicBar } from '../ui.ts'
 
 /** Rows drawn per list before "Show more": thousands of rows cost seconds to build. */
 const PAGE = 100
@@ -21,10 +21,10 @@ export function resetShown() {
   shown = {}
 }
 
-/** `status: false` where the list already says the state (a status group, Ready): the glyph would repeat it. */
+/** `status: false` where the list already says the state (a status group): the glyph would repeat it. */
 type RowOpts = { inEpic?: boolean; status?: boolean }
 
-export function capped(key: string, list: Bead[], ready: Set<string>, { inEpic = false, status = true }: RowOpts = {}): Child[] {
+export function capped(key: string, list: Item[], { inEpic = false, status = true }: RowOpts = {}): Child[] {
   const n = shown[key] ?? PAGE
   const rest = list.length - n
   const more = () => {
@@ -32,16 +32,14 @@ export function capped(key: string, list: Bead[], ready: Set<string>, { inEpic =
     render({ focus: `more:${key}` })
   }
   return [
-    list.slice(0, n).map(
-      (b) => html`<${Row} key=${b.id} b=${b} ready=${ready} inEpic=${inEpic} status=${status} cursor=${state.cursor === b.id} started=${state.ui.launched[b.id]} />`
-    ),
+    list.slice(0, n).map((b) => html`<${Row} key=${b.id} b=${b} inEpic=${inEpic} status=${status} cursor=${state.cursor === b.id} />`),
     rest > 0 ? moreButton(key, PAGE * 5, rest, more) : null
   ]
 }
 
-/** On arrival only what is moving is open; with nothing moving, what can start is. */
-// In the big view there is room for everything but what is done.
-const foldedByDefault = (key: string, doing: number) => (WIDE ? key === 'done' : !(key === 'doing' || (isCustom(key) && isDoing({ status: key })) || (key === 'todo' && doing === 0)))
+/** On arrival only what is moving is open; with nothing moving, what is still to do is. In the full-screen view, all but Done and Dropped. */
+const foldedByDefault = (key: StatusCategory, doing: number) =>
+  WIDE ? key === 'done' || key === 'dropped' : !(key === 'doing' || key === 'review' || (key === 'todo' && doing === 0))
 
 export function listView() {
   const answer = shownList()
@@ -52,22 +50,22 @@ export function listView() {
   const q = state.ui.query.trim()
   if (q) {
     const found = search(q).filter(visible().keeps).sort(byWorkOrder)
-    if (!found.length)
-      return empty(ICON.search, m.noMatch(q), null, html`<button class="btn" type="button" onClick=${() => openCreate(null, 'task', q)}>${glyph(ICON.add)}${m.createNamed(q)}</button>`)
-    return html`<div role="list" aria-label=${m.search}>${capped('search', found, ready)}</div>`
+    if (!found.length) return empty(ICON.search, m.noMatch(q))
+    return html`<div role="list" aria-label=${m.search}>${capped('search', found)}</div>`
   }
   if (state.ui.tab === 'ready') {
-    const list = visible().beads.filter((b) => ready.has(b.id)).sort(byPriority)
-    if (!list.length) return emptyView(visibleWithDone().beads.some((b) => ready.has(b.id)), visible().labels.length > 0, clearLabels, () => empty(ICON.pause, m.nothingReady, m.nothingReadyHint))
-    return html`<div role="list" aria-label=${m.ready}>${capped('ready', list, ready, { status: false })}</div>`
+    // In the order the backend gave: BMAD's own idea of what comes next.
+    const kept = new Set(visible().items.map((b) => b.id))
+    const byId = new Map(visible().items.map((b) => [b.id, b]))
+    const list = (answer.ready ?? []).filter((id) => kept.has(id)).map((id) => byId.get(id)!)
+    if (!list.length) return emptyView(visibleWithDone().items.some((b) => ready.has(b.id)), visible().labels.length > 0, clearLabels, () => empty(ICON.layers, m.nothingReady, m.nothingReadyHint))
+    return html`<div role="list" aria-label=${m.ready}>${capped('ready', list)}</div>`
   }
-  if (state.ui.tab === 'epics') return epicsView(ready)
-  const shownBeads = visible().beads
-  if (!shownBeads.length)
-    return emptyView(visibleWithDone().beads.length > 0, visible().labels.length > 0, clearLabels, () =>
-      empty(ICON.layers, m.noBeads, m.noBeadsHint, html`<button class="btn" type="button" onClick=${() => openCreate(null)}>${glyph(ICON.add)}${m.newBead}</button>`)
-    )
-  return statusGroups(shownBeads, ready)
+  if (state.ui.tab === 'epics') return epicsView()
+  const stories = visible().items.filter((b) => b.kind === 'story')
+  if (!stories.length)
+    return emptyView(visibleWithDone().items.some((b) => b.kind === 'story'), visible().labels.length > 0, clearLabels, () => empty(ICON.layers, m.noStories, m.noStoriesHint))
+  return statusGroups(stories)
 }
 
 /** The empty state of a view. "Everything here is done" when Hide done alone emptied it (`wouldShow`: it has rows with Hide done off), whatever else narrows it; else a no-match state with a way out when `narrowed`; else `fallback`. */
@@ -77,9 +75,9 @@ export function emptyView(wouldShow: boolean, narrowed: boolean, clear: () => vo
   return fallback()
 }
 
-/** Tasks grouped by state under folding headers: All in the panel, the list in the big view. */
-export function statusGroups(beads: Bead[], ready: Set<string>) {
-  const groups = sections(beads, ready).filter(([, list]) => list.length)
+/** Stories grouped by status category under folding headers: All in the panel, the list in the full-screen view. */
+export function statusGroups(items: Item[]) {
+  const groups = sections(items).filter(([, list]) => list.length)
   const doingCount = groups.find(([key]) => key === 'doing')?.[1].length ?? 0
   return html`
     <div>
@@ -94,9 +92,9 @@ export function statusGroups(beads: Bead[], ready: Set<string>) {
           <section key=${key} aria-label=${groupName(key)}>
             <button class="group-h" type="button" data-k=${`g:${key}`} aria-expanded=${String(!shut)} onClick=${toggle}>
               ${glyph(ICON.chevron, 'chev')}${groupGlyph(key)}${groupName(key)}
-              <span class="num">${list.length}</span>${key === 'done' ? doneWindow() : null}
+              <span class="num">${list.length}</span>
             </button>
-            ${shut ? null : html`<div role="list">${capped(`g:${key}`, list, ready, { status: false })}</div>${key === 'done' ? olderDone() : null}`}
+            ${shut ? null : html`<div role="list">${capped(`g:${key}`, list, { status: false })}</div>`}
           </section>
         `
       })}
@@ -104,32 +102,22 @@ export function statusGroups(beads: Bead[], ready: Set<string>) {
   `
 }
 
-type RowProps = { b: Bead; ready: Set<string>; inEpic: boolean; status: boolean; cursor: boolean; started?: string }
+type RowProps = { b: Item; inEpic: boolean; status: boolean; cursor: boolean }
 
-/** One task: priority, short id, state, title, holder; a second line only when it says something. Redrawn only when its props change. */
-const Row = memo(({ b, ready, inEpic, status, cursor, started }: RowProps) => {
+/** One item: what it is, short id, status, title, who holds it; a second line only when it says something. Redrawn only when its props change. */
+const Row = memo(({ b, inEpic, status, cursor }: RowProps) => {
   const m = t()
-  const kind = statusKind(b, ready)
   const epic = inEpic ? null : epicFor(b)
-  const launched = kind !== 'done' && kind !== 'doing' ? started : undefined
-  const late = b.due_at && Date.parse(b.due_at) < Date.now()
   const meta = [
-    // Without the glyph, what the group heading does not say is spelled out.
-    !status && (kind === 'deferred' || kind === 'pinned') && !isCustom(b.status) ? html`<span class="state">${glyph(STATUS[kind], `st ${kind}`)}<span class="t">${statusLabel(b.status)}</span></span>` : null,
+    // Without the glyph, the group heading says the category; the native status is spelled out.
+    status ? null : html`<span class="state"><span class="t">${statusLabel(b.status)}</span></span>`,
     epic ? html`<span class="chip">${swatch(epic.id)}<span class="t">${epic.title}</span></span>` : null,
-    kind === 'waiting' && b.waits_on?.length
-      ? html`<span class="waits" title=${m.waitsOn(b.waits_on.map(titleOf).join(', '))}><span class="t">${m.waitsOn(b.waits_on.map(shortId).join(', '))}</span></span>`
-      : null,
-    launched ? html`<span class="launched">${glyph(ICON.agent)}<span class="t">${m.launchedBy(launched)}</span></span>` : null,
-    b.due_at && kind !== 'done'
-      ? html`<span class=${`due${late ? ' late' : ''}`} title=${m.due}>
-          ${glyph(ICON.calendar)}<span class="t">${shortDate(b.due_at)}</span>
-        </span>`
-      : null
+    b.outOfSync ? html`<span class="waits" title=${m.outOfSyncHint}><span class="t">${m.outOfSync}</span></span>` : null,
+    b.retrospective ? html`<span class="chip"><span class="t">${m.retrospective}: ${statusLabel(b.retrospective)}</span></span>` : null
   ].filter(Boolean)
   return html`
     <button
-      class=${`row${kind === 'done' ? ' closed' : ''}${status ? '' : ' bare'}${cursor ? ' cursor' : ''}`}
+      class=${`row${status ? '' : ' bare'}${cursor ? ' cursor' : ''}`}
       type="button"
       role="listitem"
       data-row=${b.id}
@@ -137,26 +125,21 @@ const Row = memo(({ b, ready, inEpic, status, cursor, started }: RowProps) => {
       title=${`${b.id} · ${statusLabel(b.status)}`}
       onClick=${() => open(b.id)}
     >
-      ${prioGlyph(b.priority)}
+      ${kindGlyph(b)}
       <span class="id num">${shortId(b.id)}</span>
-      ${status ? statusGlyph(b, ready) : null}
-      <span class="title">
-        ${typeMark(b.issue_type)}${b.title}
-      </span>
+      ${status ? statusGlyph(b) : null}
+      <span class="title">${b.title}</span>
       ${b.assignee ? avatar(b.assignee) : html`<span />`}
       ${meta.length ? html`<span class="meta">${meta}</span>` : null}
     </button>
   `
 })
 
-function epicsView(ready: Set<string>) {
+function epicsView() {
   const m = t()
   const { epics, loose, labels } = visible()
-  if (!epics.length)
-    return emptyView(visibleWithDone().epics.length > 0, labels.length > 0, clearLabels, () =>
-      empty(ICON.layers, m.noEpics, m.noEpicsHint, html`<button class="btn" type="button" onClick=${() => openCreate(null, 'epic')}>${glyph(ICON.add)}${m.newEpic}</button>`)
-    )
-  const block = (key: string, head: Child, kids: Bead[], acts: Child) => {
+  if (!epics.length && !loose.length) return emptyView(visibleWithDone().epics.length > 0, labels.length > 0, clearLabels, () => empty(ICON.layers, m.noEpics, m.noEpicsHint))
+  const block = (key: string, head: Child, kids: Item[], acts: Child) => {
     const isOpen = Boolean(state.ui.epicsOpen[key])
     const toggle = () => {
       state.ui.epicsOpen = { ...state.ui.epicsOpen, [key]: !isOpen }
@@ -166,7 +149,7 @@ function epicsView(ready: Set<string>) {
     return html`
       <section key=${key}>
         <button class="epic-h" type="button" data-k=${`e:${key}`} aria-expanded=${String(isOpen)} onClick=${toggle}>${glyph(ICON.chevron, 'chev')}${head}</button>
-        ${isOpen ? [html`<div role="list">${capped(`e:${key}`, kids, ready, { inEpic: true })}</div>`, acts] : null}
+        ${isOpen ? [html`<div role="list">${capped(`e:${key}`, kids, { inEpic: true })}</div>`, acts] : null}
       </section>
     `
   }
@@ -185,7 +168,6 @@ function epicsView(ready: Set<string>) {
           children,
           html`<div class="epic-acts">
             <button class="btn ghost sm" type="button" onClick=${() => open(epic.id)}>${glyph(ICON.layers)}${m.epicDetail}</button>
-            <button class="btn ghost sm" type="button" onClick=${() => openCreate({ id: epic.id, title: epic.title })}>${glyph(ICON.add)}${m.addBead}</button>
           </div>`
         )
       })}

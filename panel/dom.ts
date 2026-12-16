@@ -1,5 +1,5 @@
 // Building the page with Preact and htm: components written as tagged templates, with no build step.
-// Text from bd only goes in as children or attribute values, which Preact escapes; the only markup
+// Text from the project's files only goes in as children or attribute values, which Preact escapes; the only markup
 // put in raw is glyphs.ts's constant SVGs.
 import { Component, html } from './vendor/preact.js'
 import type { ComponentChildren } from './vendor/preact.js'
@@ -9,7 +9,7 @@ export type Child = ComponentChildren
 
 export const searchBox = () => document.getElementById('q') as HTMLInputElement
 
-/** One of glyphs.ts's constant SVGs, never text from bd. */
+/** One of glyphs.ts's constant SVGs, never text from a file. */
 export const glyph = (svg: string, cls?: string) => html`<span class=${cls} aria-hidden="true" dangerouslySetInnerHTML=${{ __html: svg }} />`
 
 /** The value of the field an input event came from. */

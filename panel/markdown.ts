@@ -1,4 +1,4 @@
-// A small markdown reader for task text and comments. bd's text only ever becomes text children,
+// A small markdown reader for story text and Plans. The files' text only ever becomes text children,
 // which Preact escapes, so a task's text cannot inject anything into the panel.
 import { h } from './vendor/preact.js'
 import type { ComponentChildren, VNode } from './vendor/preact.js'
