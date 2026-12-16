@@ -108,6 +108,10 @@ declare global {
 }
 
 declare module 'orca' {
+  interface PluginPanelEvents {
+    /** Files of the focused workspace's BMAD project changed on disk (debounced): reload. */
+    'bmad.changed': { workspace: string }
+  }
   interface PluginRequests {
     /** Every Item of the focused workspace, and what Ready lists, or why there are none. */
     'bmad.list': {

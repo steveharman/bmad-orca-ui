@@ -10,6 +10,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { backendFor, versionOf } from './backend'
 import { prefsKey, readPrefs } from './model'
 import './protocol'
+import { foldersToWatch, watcher } from './watch'
 
 const run = promisify(execFile)
 
@@ -97,10 +98,44 @@ async function boardFile(root: string): Promise<string> {
   return file
 }
 
+/** The live-refresh watch of the running worker; `deactivate` stops it. */
+let live: { stop(): void } | null = null
+
+export function deactivate(): void {
+  live?.stop()
+  live = null
+}
+
+/** Watches the focused workspace's BMAD folders and tells every open panel to reload when files there change. */
+function liveRefresh(orca: OrcaWorkerApi) {
+  deactivate()
+  let stopped = false
+  const watch = watcher((root) => orca.panels.post('bmad.changed', { workspace: root }))
+  live = { stop: () => ((stopped = true), watch.stop()) }
+  let following: Promise<void> = Promise.resolve()
+  // One move at a time, in order: the last workspace asked for wins.
+  return () =>
+    (following = following
+      .then(async () => {
+        const ws = await focused(orca)
+        if (stopped) return
+        if (!ws) return watch.follow(null, [])
+        const version = await versionOf(ws.path, await choiceOf(orca, ws)).catch(() => null)
+        const folders = await foldersToWatch(ws.path, version)
+        if (!stopped) watch.follow(ws.path, folders)
+      })
+      .catch((err) => orca.log(`live refresh: ${(err as Error)?.message ?? err}`)))
+}
+
 export default function activate(orca: OrcaWorkerApi): void {
+  const follow = liveRefresh(orca)
+  // Orca first sends the current context, then each switch; the list also checks, as the config may have moved the folders.
+  orca.events.on('workspace.changed', follow)
+
   orca.panels.handle('bmad.list', async (input) => {
     const ws = await focused(orca)
     if (!ws) return { workspace: null, items: [], ready: [], problem: 'no-workspace' as const }
+    void follow()
     try {
       const choice = await choiceOf(orca, ws)
       const backend = await backendFor(ws.path, choice)
