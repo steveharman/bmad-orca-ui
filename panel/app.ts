@@ -69,6 +69,8 @@ document.addEventListener('focusin', (e) => {
 })
 
 orca.on?.('workspace.changed', () => void switchWorkspace())
+// The worker watches the project's BMAD folders: an agent's edits show up without a click.
+orca.plugin.on?.('bmad.changed', () => refresh())
 
 // The other view may have changed the preferences; storage has no change events. Coming back may also find files agents changed.
 window.addEventListener('focus', () => {

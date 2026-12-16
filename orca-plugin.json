@@ -34,6 +34,11 @@
         "entry": "panel/board.html",
         "frame": "isolated"
       }
+    ],
+    "events": [
+      {
+        "on": "workspace.changed"
+      }
     ]
   },
   "capabilities": [
