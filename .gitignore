@@ -5,3 +5,8 @@
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Orca plugin tooling
+node_modules/
+.orca/
+.impeccable/
