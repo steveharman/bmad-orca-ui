@@ -2,7 +2,7 @@
 import { flat } from '../../src/model.ts'
 import { ICON } from '../glyphs.ts'
 import { markdown } from '../markdown.ts'
-import { open } from '../actions.ts'
+import { open, openFile } from '../actions.ts'
 import { byId, epicFor, items, shortId, shownDetail } from '../data.ts'
 import { html } from '../dom.ts'
 import type { Child } from '../dom.ts'
@@ -34,8 +34,12 @@ export function detailView() {
   if (!b) return html`<div>${topbar(html`<span class="here">${shortId(id)}</span>`)}${problemState(answer.problem ?? 'not-found', answer.error, id)}</div>`
   const epic = epicFor(b)
   const stories = b.kind === 'epic' ? items().filter((s) => s.epic === b.id) : []
+  // An epic with no text of its own shows its stories only; a story says it has no file yet.
+  const desc = b.body
+    ? markdown(flat(b.body), openLink)
+    : b.file || b.kind === 'story' ? html`<p class="empty-line">${b.file ? m.emptyFile : m.noFileYet}</p>` : null
   const body = [
-    html`<div class="desc">${b.body ? markdown(flat(b.body), openLink) : html`<p class="empty-line">${b.file ? m.emptyFile : m.noFileYet}</p>`}</div>`,
+    desc ? html`<div class="desc">${desc}</div>` : null,
     ...(b.plan?.sections ?? []).map((s, i) => section(`plan:${i}`, s.title, null, true, () => markdown(flat(s.body), openLink))),
     stories.length ? section('stories', m.stories, stories.length, true, () => stories.map(storyLink)) : null,
     b.retroActions?.length
@@ -45,7 +49,7 @@ export function detailView() {
   const facts = [['ID', b.id], [m.file, b.file]].filter(([, v]) => v)
   return html`
     <div>
-      ${topbar(crumbs(b.id, epic))}
+      ${topbar(crumbs(b.id, epic), b.file ? editButton(b.id, m.openInEditor) : null)}
       ${WIDE
         ? html`<div class="page">
             <h1>${b.title}</h1>
@@ -61,6 +65,10 @@ export function detailView() {
     </div>
   `
 }
+
+/** Open in editor: shown only when the item has a file. */
+const editButton = (id: string, label: string) =>
+  html`<button class="ib" type="button" aria-label=${label} title=${label} data-k="open-file" onClick=${() => openFile(id)} dangerouslySetInnerHTML=${{ __html: ICON.edit }} />`
 
 /** The item's id and where it is read from. */
 const factList = (facts: (string | undefined)[][]) => html`<dl class="facts">${facts.map(([k, v]) => html`<dt>${k}</dt><dd class="num">${v}</dd>`)}</dl>`

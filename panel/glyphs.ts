@@ -35,6 +35,7 @@ export const ICON = {
   expand: svg('<path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/>'),
   rows: svg('<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>'),
   columns: svg('<rect x="2.5" y="2.5" width="3" height="11" rx="1"/><rect x="6.5" y="2.5" width="3" height="7" rx="1"/><rect x="10.5" y="2.5" width="3" height="9" rx="1"/>'),
+  edit: svg('<path d="M10.5 2.5l3 3-7.5 7.5H3v-3z"/><path d="m9 4 3 3"/>'),
   user: svg('<circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13.5a4.5 4.5 0 0 1 9 0"/>')
 }
 
