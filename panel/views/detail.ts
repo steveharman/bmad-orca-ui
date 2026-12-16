@@ -2,8 +2,9 @@
 import { flat } from '../../src/model.ts'
 import { ICON } from '../glyphs.ts'
 import { markdown } from '../markdown.ts'
+import type { Boxes } from '../markdown.ts'
 import { open, openFile } from '../actions.ts'
-import { byId, epicFor, items, shortId, shownDetail } from '../data.ts'
+import { act, byId, epicFor, items, refresh, shortId, shownDetail } from '../data.ts'
 import { html } from '../dom.ts'
 import type { Child } from '../dom.ts'
 import { state, t, WIDE } from '../state.ts'
@@ -36,7 +37,7 @@ export function detailView() {
   const stories = b.kind === 'epic' ? items().filter((s) => s.epic === b.id) : []
   // An epic with no text of its own shows its stories only; a story says it has no file yet.
   const desc = b.body
-    ? markdown(flat(b.body), openLink)
+    ? markdown(flat(b.body), openLink, taskBoxes(b, b.file, b.bodyLine ?? 1))
     : b.file || b.kind === 'story' ? html`<p class="empty-line">${b.file ? m.emptyFile : m.noFileYet}</p>` : null
   const body = [
     desc ? html`<div class="desc">${desc}</div>` : null,
@@ -64,6 +65,26 @@ export function detailView() {
           </div>`}
     </div>
   `
+}
+
+/**
+ * The item's Tasks as tickable boxes, for markdown text read from `file` from line `start` on: only lines the backend listed in
+ * `tasks`, so other checkboxes (review notes, acceptance lists) only show. A refused tick is taken back and the item reloaded.
+ * v7's Plan can pass its own file and section start.
+ */
+export function taskBoxes(b: ItemDetail, file: string | undefined, start: number): Boxes | undefined {
+  const byLine = new Map((b.tasks ?? []).filter((x) => x.file === file).map((x) => [x.line, x]))
+  if (!byLine.size) return undefined
+  const off = state.list?.readOnly
+  return (i) => {
+    const x = byLine.get(start + i)
+    if (!x) return undefined
+    return {
+      done: x.done,
+      disabled: off,
+      toggle: () => void act({ id: b.id, action: 'tick', tick: { file: x.file, line: x.line, text: x.text, done: !x.done } }).then((r) => r || refresh())
+    }
+  }
 }
 
 /** Open in editor: shown only when the item has a file. */

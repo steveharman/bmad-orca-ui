@@ -1,4 +1,4 @@
-// The v6 backend: reads a v6 project's files directly (v6 has no script to ask). Status writes are in ./write.ts; ticks land with bmadui-7e8.6.
+// The v6 backend: reads a v6 project's files directly (v6 has no script to ask). Status writes are in ./write.ts; ticks go through ../tick.ts.
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import type { Backend } from '../backend'
@@ -8,6 +8,7 @@ import { planFiles, readProject, type Reading } from './project'
 import { readyOf } from './ready'
 import { EPIC_STATUSES, STORY_STATUSES } from './statuses'
 import { setStatus } from './write'
+import { tickLine } from '../tick'
 
 export const v6: Backend = {
   version: 'v6',
@@ -32,9 +33,20 @@ export const v6: Backend = {
   },
 
   async act(root, action) {
-    if (action.action === 'tick') return { ok: false, problem: 'failed', error: 'Ticking tasks is not available for v6 projects yet.' }
+    if (action.action === 'tick') return tick(root, action)
     return setStatus(root, action)
   }
+}
+
+/** A tick on one of a story's Tasks: only lines under its story file's Tasks heading. */
+async function tick(root: string, action: ItemAction): Promise<ActResult> {
+  const t = action.tick!
+  const { items, files } = await readProject(root)
+  const item = items.find((b) => b.id === action.id)
+  if (!item) return { ok: false, problem: 'not-found' }
+  const f = files.get(action.id)
+  if (item.kind !== 'story' || !f || f.file !== t.file) return { ok: false, problem: 'failed', error: `${t.file} is not ${action.id}’s story file.` }
+  return tickLine(root, t, (text, line) => tasksOf(t.file, text).some((x) => x.line === line))
 }
 
 /** An epic in full: its part of the epics list, and the action items its retrospective left open. */
