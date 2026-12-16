@@ -26,7 +26,7 @@ const DEFAULT_UI = () => ({
   epicsOpen: {} as Record<string, boolean>,
   /** The full-screen view's layout, and the filters narrowing it. */
   view: 'board' as 'list' | 'board' | 'epics',
-  filters: {} as { status?: string; assignee?: string; epic?: string; ready?: boolean }
+  filters: {} as { status?: string; ready?: boolean }
 })
 
 type Ui = ReturnType<typeof DEFAULT_UI>

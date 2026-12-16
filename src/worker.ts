@@ -105,6 +105,16 @@ async function boardFile(root: string): Promise<string> {
   return file
 }
 
+/** Each workspace's writes, one at a time: two quick drags must not both edit a file they each read before the other wrote. */
+const writing = new Map<string, Promise<unknown>>()
+function oneAtATime<T>(root: string, write: () => Promise<T>): Promise<T> {
+  const next = (writing.get(root) ?? Promise.resolve()).then(write)
+  const tail = next.catch(() => {})
+  writing.set(root, tail)
+  void tail.then(() => writing.get(root) === tail && writing.delete(root))
+  return next
+}
+
 export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('bmad.list', async (input) => {
     const ws = await focused(orca)
@@ -155,7 +165,8 @@ export default function activate(orca: OrcaWorkerApi): void {
       if (!backend) return noProject
       const readOnly = await backend.readOnly?.(ws.path)
       if (readOnly) return { ok: false, problem: 'read-only', error: readOnly }
-      return plain(await backend.act(ws.path, action))
+      // Every version's writer sits behind this one request: the backend checks the status is its version's and writes.
+      return plain(await oneAtATime(ws.path, () => backend.act(ws.path, action)))
     } catch (err) {
       return { ok: false, ...failed(err) }
     }

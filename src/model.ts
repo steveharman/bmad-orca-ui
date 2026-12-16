@@ -110,23 +110,23 @@ export function byEpic(items: Item[]) {
   return { epics, loose: loose.sort(byWorkOrder) }
 }
 
-/** The Label filter's "No label" choice. The Epic filter (bmadui-7e8.8) replaces labels with epics. */
-export const NO_LABEL = ''
+/** The Epic filter's "No epic" choice: stories outside every epic (v7 Backlog items). */
+export const NO_EPIC = ''
 
 /**
- * What the person chose for a workspace: finished work left out, the label selection (none chosen means all), and
- * the Version override. One record per workspace under `prefs:<workspace path>` in the plugin's storage, read by
- * every surface and by the worker, which reads `version` on each request.
+ * What the person chose for a workspace: finished work left out, the Epic filter's selection (none chosen means all),
+ * the Version override and the Initiative picker's choice. One record per workspace under `prefs:<workspace path>` in
+ * the plugin's storage, read by every surface and by the worker, which reads `version` and `initiative` on each request.
  */
 export type Prefs = {
   hideDone: boolean
-  labels: string[]
+  epics: string[]
   version: VersionChoice
   /** v7's Initiative picker: '' follows BMAD's active initiative, 'all' is All, else an initiative's folder. */
   initiative: string
 }
 
-export const DEFAULT_PREFS: Prefs = { hideDone: false, labels: [], version: 'auto', initiative: '' }
+export const DEFAULT_PREFS: Prefs = { hideDone: false, epics: [], version: 'auto', initiative: '' }
 
 /** The storage key of a workspace's preferences. */
 export const prefsKey = (workspace: string) => `prefs:${workspace}`
@@ -135,25 +135,23 @@ const CHOICES: readonly VersionChoice[] = ['auto', 'v6', 'v7']
 
 /** The saved preferences, sound whatever was stored. */
 export function readPrefs(raw: unknown): Prefs {
-  const saved = (raw && typeof raw === 'object' ? raw : {}) as { hideDone?: unknown; labels?: unknown; version?: unknown; initiative?: unknown }
-  const labels = Array.isArray(saved.labels) ? saved.labels : []
+  const saved = (raw && typeof raw === 'object' ? raw : {}) as { hideDone?: unknown; epics?: unknown; version?: unknown; initiative?: unknown }
+  const epics = Array.isArray(saved.epics) ? saved.epics : []
   const version = CHOICES.find((c) => c === saved.version) ?? 'auto'
   const initiative = typeof saved.initiative === 'string' && saved.initiative.length <= 200 && !/[\n\r]/.test(saved.initiative) ? saved.initiative : ''
-  return { hideDone: Boolean(saved.hideDone), labels: [...new Set(labels.filter((l): l is string => typeof l === 'string'))], version, initiative }
+  return { hideDone: Boolean(saved.hideDone), epics: [...new Set(epics.filter((e): e is string => typeof e === 'string'))], version, initiative }
 }
 
-/** Every label some item carries, sorted: what the Label filter offers. */
-export const labelsIn = (items: Item[]) => [...new Set(items.flatMap((b) => b.labels ?? []))].sort()
-
-/** The chosen labels on offer now, No label among them while any item has a label; with none on offer the selection means All. */
-export const effectiveLabels = (selected: string[], items: Item[]) => {
-  const offered = new Set(labelsIn(items))
-  if (offered.size) offered.add(NO_LABEL)
-  return selected.filter((l) => offered.has(l))
+/** The chosen epics the list holds now, No epic among them while it holds any epic; with none on offer the selection means All. */
+export const effectiveEpics = (selected: string[], items: Item[]) => {
+  const offered = new Set(items.filter((b) => b.kind === 'epic').map((b) => b.id))
+  if (offered.size) offered.add(NO_EPIC)
+  return selected.filter((e) => offered.has(e))
 }
 
 /** Whether two sets of preferences say the same. */
-export const samePrefs = (a: Prefs, b: Prefs) => a.hideDone === b.hideDone && a.version === b.version && a.initiative === b.initiative && a.labels.length === b.labels.length && a.labels.every((l, i) => l === b.labels[i])
+export const samePrefs = (a: Prefs, b: Prefs) =>
+  a.hideDone === b.hideDone && a.version === b.version && a.initiative === b.initiative && a.epics.length === b.epics.length && a.epics.every((e, i) => e === b.epics[i])
 
 /** Each epic's counted progress, by epic id, when the backend counts it. */
 export type Progress = Record<string, { done: number; total: number }>
@@ -165,22 +163,25 @@ function epicDone(epic: Item, kids: Item[], progress: Progress | undefined) {
   return total > 0 && done === total
 }
 
-/** What a view shows of these items under the preferences: the items, the effective `labels`, the epics, and a test for any one item. Each epic lists the stories it shows and carries its unfiltered progress, `loaded`. */
-export function viewOf(items: Item[], progress: Progress | undefined, prefs: Pick<Prefs, 'hideDone' | 'labels'>) {
+/**
+ * What a view shows of these items under the preferences: the items, the Epic filter's effective selection
+ * (`chosenEpics`), the epics, the stories with no epic (`loose`), and a test for any one item. A chosen epic shows
+ * with all its stories; No epic keeps the stories outside every epic. Each epic lists the stories it shows and carries
+ * its unfiltered progress, `loaded`.
+ */
+export function viewOf(items: Item[], progress: Progress | undefined, prefs: Pick<Prefs, 'hideDone' | 'epics'>) {
   const all = byEpic(items)
-  const labels = effectiveLabels(prefs.labels, items)
-  const chosen = new Set(labels)
-  const carries = (b: Item) => !chosen.size || (b.labels?.length ? b.labels.some((l) => chosen.has(l)) : chosen.has(NO_LABEL))
+  const chosenEpics = effectiveEpics(prefs.epics, items)
+  const chosen = new Set(chosenEpics)
+  const byId = new Map(items.map((b) => [b.id, b]))
+  const inChosen = (b: Item) => !chosen.size || chosen.has(b.kind === 'epic' ? b.id : (epicOf(b, byId)?.id ?? NO_EPIC))
   const whole = all.epics.map((e) => ({ ...e, loaded: { done: e.done, total: e.children.length } }))
-  if (!prefs.hideDone && !chosen.size) return { items, labels, epics: whole, loose: all.loose, keeps: (_: Item) => true }
+  if (!prefs.hideDone && !chosen.size) return { items, chosenEpics, epics: whole, loose: all.loose, keeps: (_: Item) => true }
   const hidden = prefs.hideDone ? new Set(all.epics.filter((e) => epicDone(e.epic, e.children, progress)).map((e) => e.epic.id)) : new Set<string>()
   const live = (b: Item) => !(prefs.hideDone && isDone(b)) && !hidden.has(b.id)
-  const keeps = (b: Item) => live(b) && carries(b)
-  const epics = whole
-    .filter((e) => !hidden.has(e.epic.id))
-    .map((e) => ({ ...e, children: e.children.filter((c) => live(c) && (carries(e.epic) || carries(c))) }))
-    .filter((e) => carries(e.epic) || e.children.length > 0)
-  return { items: items.filter(keeps), labels, epics, loose: all.loose.filter(keeps), keeps }
+  const keeps = (b: Item) => live(b) && inChosen(b)
+  const epics = whole.filter((e) => keeps(e.epic)).map((e) => ({ ...e, children: e.children.filter(live) }))
+  return { items: items.filter(keeps), chosenEpics, epics, loose: all.loose.filter(keeps), keeps }
 }
 
 /** The id prefix every item shares, so rows can show only what tells them apart. */

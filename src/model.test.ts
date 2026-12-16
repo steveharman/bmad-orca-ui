@@ -133,7 +133,7 @@ test('moving a shown column acts on the full order, so Done keeps its saved plac
 
 // ---------- what a view shows ----------
 const epicIds = (v: { epics: { epic: Item }[] }) => v.epics.map((e) => e.epic.id)
-const none = { hideDone: false, labels: [] as string[] }
+const none = { hideDone: false, epics: [] as string[] }
 
 test('with Hide done off nothing is hidden', () => {
   const list = [story('a', 'backlog'), story('d', 'finished'), epic('E', 'finished')]
@@ -177,19 +177,19 @@ test('each epic carries its unfiltered progress, loaded done and total', () => {
   assert.deepEqual(v.epics[0].loaded, { done: 1, total: 3 })
 })
 
-// ---------- preferences, and the Label filter until the Epic filter replaces it ----------
+// ---------- preferences, and the Epic filter ----------
 test('saved preferences are read soundly whatever was stored', () => {
-  assert.deepEqual(model.readPrefs(null), { hideDone: false, labels: [], version: 'auto', initiative: '' })
+  assert.deepEqual(model.readPrefs(null), { hideDone: false, epics: [], version: 'auto', initiative: '' })
   assert.deepEqual(
-    model.readPrefs({ hideDone: true, labels: ['a', 'a', 7, model.NO_LABEL], version: 'v7', initiative: 'initiative-x' }),
-    { hideDone: true, labels: ['a', model.NO_LABEL], version: 'v7', initiative: 'initiative-x' }
+    model.readPrefs({ hideDone: true, epics: ['epic-1', 'epic-1', 7, model.NO_EPIC], version: 'v7', initiative: 'initiative-x' }),
+    { hideDone: true, epics: ['epic-1', model.NO_EPIC], version: 'v7', initiative: 'initiative-x' }
   )
-  assert.deepEqual(model.readPrefs({ labels: 'junk', version: 'v5', initiative: 7 }), { hideDone: false, labels: [], version: 'auto', initiative: '' })
-  assert.deepEqual(model.readPrefs('junk'), { hideDone: false, labels: [], version: 'auto', initiative: '' })
+  assert.deepEqual(model.readPrefs({ epics: 'junk', version: 'v5', initiative: 7 }), { hideDone: false, epics: [], version: 'auto', initiative: '' })
+  assert.deepEqual(model.readPrefs('junk'), { hideDone: false, epics: [], version: 'auto', initiative: '' })
 })
 
-test('preferences are the same when Hide done, the labels in order, the Version override and the Initiative agree', () => {
-  const p = (hideDone: boolean, labels: string[], version: VersionChoice = 'auto', initiative = '') => ({ hideDone, labels, version, initiative })
+test('preferences are the same when Hide done, the epics in order, the Version override and the Initiative agree', () => {
+  const p = (hideDone: boolean, epics: string[], version: VersionChoice = 'auto', initiative = '') => ({ hideDone, epics, version, initiative })
   assert.equal(model.samePrefs(p(true, ['a', 'b']), p(true, ['a', 'b'])), true)
   assert.equal(model.samePrefs(p(true, ['a']), p(false, ['a'])), false)
   assert.equal(model.samePrefs(p(false, ['a', 'b']), p(false, ['a'])), false)
@@ -197,8 +197,77 @@ test('preferences are the same when Hide done, the labels in order, the Version 
   assert.equal(model.samePrefs(p(false, [], 'v7', 'all'), p(false, [], 'v7')), false)
 })
 
-test('with no labelled item, a label selection means All', () => {
+/** Two epics, a story in each, a done story in E1, and a Backlog item with no epic. */
+const project = () => [
+  epic('E1'),
+  epic('E2'),
+  story('s1', 'backlog', { epic: 'E1' }),
+  story('d1', 'finished', { epic: 'E1' }),
+  story('s2', 'working', { epic: 'E2' }),
+  story('loose', 'backlog')
+]
+const children = (v: { epics: { epic: Item; children: Item[] }[] }) => v.epics.map((e) => [e.epic.id, ids(e.children)])
+
+test('choosing no epic shows everything', () => {
+  const v = model.viewOf(project(), undefined, none)
+  assert.deepEqual(ids(v.items), ['E1', 'E2', 's1', 'd1', 's2', 'loose'])
+  assert.deepEqual(v.chosenEpics, [])
+})
+
+test('choosing an epic narrows to it and its stories', () => {
+  const v = model.viewOf(project(), undefined, { ...none, epics: ['E1'] })
+  assert.deepEqual(ids(v.items), ['E1', 's1', 'd1'])
+  assert.deepEqual(children(v), [['E1', ['s1', 'd1']]])
+  assert.deepEqual(ids(v.loose), [])
+  assert.equal(v.keeps(story('later', 'backlog', { epic: 'E2' })), false)
+})
+
+test('choosing several epics shows each of them', () => {
+  const v = model.viewOf(project(), undefined, { ...none, epics: ['E1', 'E2'] })
+  assert.deepEqual(ids(v.items), ['E1', 'E2', 's1', 'd1', 's2'])
+  assert.deepEqual(epicIds(v), ['E1', 'E2'])
+})
+
+test('No epic keeps only stories with no epic', () => {
+  const v = model.viewOf(project(), undefined, { ...none, epics: [model.NO_EPIC] })
+  assert.deepEqual(ids(v.items), ['loose'])
+  assert.deepEqual(epicIds(v), [])
+  assert.deepEqual(ids(v.loose), ['loose'])
+})
+
+test('No epic with an epic shows both', () => {
+  const v = model.viewOf(project(), undefined, { ...none, epics: ['E2', model.NO_EPIC] })
+  assert.deepEqual(ids(v.items), ['E2', 's2', 'loose'])
+  assert.deepEqual(children(v), [['E2', ['s2']]])
+  assert.deepEqual(ids(v.loose), ['loose'])
+})
+
+test('the Epic filter combines with Hide done', () => {
+  const v = model.viewOf(project(), undefined, { hideDone: true, epics: ['E1', model.NO_EPIC] })
+  assert.deepEqual(ids(v.items), ['E1', 's1', 'loose'])
+  assert.deepEqual(children(v), [['E1', ['s1']]])
+})
+
+test('Hide done can empty a chosen epic: it leaves the view', () => {
+  const list = [epic('E1'), story('d1', 'finished', { epic: 'E1' }), story('loose', 'backlog')]
+  const v = model.viewOf(list, undefined, { hideDone: true, epics: ['E1'] })
+  assert.deepEqual(ids(v.items), [])
+  assert.deepEqual(epicIds(v), [])
+})
+
+test('a chosen epic the list no longer holds stays saved but is not applied', () => {
+  const v = model.viewOf(project(), undefined, { ...none, epics: ['gone'] })
+  assert.deepEqual(v.chosenEpics, [])
+  assert.deepEqual(ids(v.items), ['E1', 'E2', 's1', 'd1', 's2', 'loose'])
+  assert.deepEqual(model.viewOf(project(), undefined, { ...none, epics: ['gone', 'E2'] }).chosenEpics, ['E2'])
+})
+
+test('with no epic in the list, an epic selection means All', () => {
   const list = [story('a', 'backlog'), story('b', 'backlog')]
-  assert.deepEqual(model.labelsIn(list), [])
-  assert.deepEqual(ids(model.viewOf(list, undefined, { ...none, labels: ['ui', model.NO_LABEL] }).items), ['a', 'b'])
+  assert.deepEqual(ids(model.viewOf(list, undefined, { ...none, epics: ['E1', model.NO_EPIC] }).items), ['a', 'b'])
+})
+
+test('a story whose epic is not in the list counts as having no epic', () => {
+  const list = [epic('E1'), story('orphan', 'backlog', { epic: 'E9' })]
+  assert.deepEqual(ids(model.viewOf(list, undefined, { ...none, epics: [model.NO_EPIC] }).items), ['orphan'])
 })
