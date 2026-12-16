@@ -79,6 +79,15 @@ test('v6.12: a sharded epics list, spec and classic story files', async () => {
   assert.equal(byId.get('epic-2')?.retrospective, 'optional')
 })
 
+test('an epic Sprint status keeps no retrospective for says it has none', async () => {
+  const answer = await listOf('v6.0', async (dir) => {
+    const file = join(dir, '_bmad-output/implementation-artifacts/sprint-status.yaml')
+    await writeFile(file, (await readFile(file, 'utf8')).replace(/^  epic-3-retrospective: .*\n/m, ''))
+  })
+  const epic3 = answer.items.find((b) => b.id === 'epic-3')
+  assert.equal(epic3?.retrospective, 'none')
+})
+
 test('legacy values read as what they became; a story file that disagrees with Sprint status is out of sync', async () => {
   const answer = await listOf('v6.0')
   const byId = new Map(answer.items.map((b) => [b.id, b]))

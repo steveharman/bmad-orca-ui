@@ -32,7 +32,7 @@ declare global {
     assignee?: string
     /** v6: the story file's own status disagrees with Sprint status (which wins). */
     outOfSync?: boolean
-    /** An epic's Retrospective state, e.g. optional or done. */
+    /** An epic's Retrospective state: v6's Sprint status value (optional, done), v7's done; `none` when there is none. */
     retrospective?: string
     /** When its file last changed, ISO; the panel shows the latest moved first. */
     updated_at?: string

@@ -113,7 +113,7 @@ const Row = memo(({ b, inEpic, status, cursor }: RowProps) => {
     status ? null : html`<span class="state"><span class="t">${statusLabel(b.status)}</span></span>`,
     epic ? html`<span class="chip">${swatch(epic.id)}<span class="t">${epic.title}</span></span>` : null,
     b.outOfSync ? html`<span class="waits" title=${m.outOfSyncHint}><span class="t">${m.outOfSync}</span></span>` : null,
-    b.retrospective ? html`<span class="chip"><span class="t">${m.retrospective}: ${statusLabel(b.retrospective)}</span></span>` : null
+    hasRetro(b) ? html`<span class="chip"><span class="t">${m.retrospective}: ${statusLabel(b.retrospective!)}</span></span>` : null
   ].filter(Boolean)
   return html`
     <button
@@ -135,9 +135,12 @@ const Row = memo(({ b, inEpic, status, cursor }: RowProps) => {
   `
 })
 
+/** Lists chip a Retrospective state only when there is one; the detail also says when there is none. */
+const hasRetro = (b: Item) => Boolean(b.retrospective && b.retrospective !== 'none')
+
 /** An epic's Retrospective state as a chip, on its heading in the Epics tab and layout. */
 export const retroBadge = (epic: Item) =>
-  epic.retrospective ? html`<span class="chip" title=${t().retrospective}><span class="t">${t().retrospective}: ${statusLabel(epic.retrospective)}</span></span>` : null
+  hasRetro(epic) ? html`<span class="chip" title=${t().retrospective}><span class="t">${t().retrospective}: ${statusLabel(epic.retrospective!)}</span></span>` : null
 
 function epicsView() {
   const m = t()

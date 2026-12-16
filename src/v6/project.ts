@@ -241,7 +241,7 @@ export async function readProject(root: string): Promise<Reading> {
     kind: 'epic' as const,
     title: plan.epics.get(n) || `Epic ${n}`,
     status: epicStatus.get(n) ?? 'backlog',
-    ...(retro.has(n) ? { retrospective: retro.get(n) } : {})
+    retrospective: retro.get(n) ?? 'none'
   }))
   for (const e of epics) progress[e.id] ??= { done: 0, total: 0 }
 

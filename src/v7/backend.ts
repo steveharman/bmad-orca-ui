@@ -109,7 +109,7 @@ export async function readTree(root: string, initiative?: string, prefix = '') {
     (answer.epics ?? []).map(async (e) => {
       const id = prefix + (e.folder ?? e.slug)
       const retro = e.folder && (await exists(join(container, e.folder, `${e.folder}-retrospective.md`)))
-      return { id, kind: 'epic' as const, title: titles.get(e.slug) ?? e.slug, status: e.status || 'planned', ...(retro ? { retrospective: 'done' } : {}) }
+      return { id, kind: 'epic' as const, title: titles.get(e.slug) ?? e.slug, status: e.status || 'planned', retrospective: retro ? 'done' : 'none' }
     })
   )
   const ids = new Set(epics.map((e) => e.id))

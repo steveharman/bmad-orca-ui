@@ -87,11 +87,11 @@ test('the board’s columns are v7’s native statuses, and the epics’ statuse
   assert.deepEqual(list.epicStatuses?.map((s) => s.name), ['planned', 'in-progress', 'done', 'dropped'])
 })
 
-test('an epic with a retrospective file says so', async () => {
+test('an epic says whether it has a retrospective file', async () => {
   const list = await listOf('v7')
   const byId = new Map(list.items.map((b) => [b.id, b]))
   assert.equal(byId.get('epic-cart')?.retrospective, 'done')
-  assert.equal(byId.get('epic-payments')?.retrospective, undefined)
+  assert.equal(byId.get('epic-payments')?.retrospective, 'none')
 })
 
 test('a project in the older v7 preview layout shows the script’s refusal, in its words', async () => {

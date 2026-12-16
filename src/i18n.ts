@@ -117,7 +117,7 @@ const en = {
 
   // Values
   category: { todo: 'To do', doing: 'In progress', review: 'Review', blocked: 'Blocked', dropped: 'Dropped', done: 'Done' } as Record<StatusCategory, string>,
-  /** v6 and v7 native statuses, and v6's retrospective states. */
+  /** v6 and v7 native statuses, and retrospective states. */
   status: {
     backlog: 'Backlog',
     planned: 'Planned',
@@ -131,6 +131,7 @@ const en = {
     blocked: 'Blocked',
     dropped: 'Dropped',
     optional: 'Optional',
+    none: 'None',
     open: 'Open'
   } as Record<string, string>,
   types: { epic: 'Epic', story: 'Story', spike: 'Spike', bug: 'Bug' } as Record<string, string>
@@ -258,6 +259,7 @@ const fr: Messages = {
     blocked: 'Bloquée',
     dropped: 'Abandonnée',
     optional: 'Facultative',
+    none: 'Aucune',
     open: 'Ouverte'
   },
   types: { epic: 'Epic', story: 'Story', spike: 'Spike', bug: 'Bug' }

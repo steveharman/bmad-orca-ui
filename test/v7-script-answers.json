@@ -13,7 +13,8 @@
           "id": "epic-payments",
           "kind": "epic",
           "title": "Shoppers pay for their cart",
-          "status": "planned"
+          "status": "planned",
+          "retrospective": "none"
         },
         {
           "id": "1.1",
@@ -297,6 +298,7 @@
         "kind": "epic",
         "title": "Shoppers pay for their cart",
         "status": "planned",
+        "retrospective": "none",
         "file": "_bmad-output/initiative-checkout/tickets/epic-payments/epic-payments.md",
         "body": "# Shoppers pay for their cart\n",
         "bodyLine": 11
@@ -382,7 +384,8 @@
           "id": "epic-payments",
           "kind": "epic",
           "title": "Shoppers pay for their cart",
-          "status": "planned"
+          "status": "planned",
+          "retrospective": "none"
         },
         {
           "id": "1.1",
@@ -517,7 +520,8 @@
           "id": "initiative-checkout/epic-payments",
           "kind": "epic",
           "title": "Shoppers pay for their cart",
-          "status": "planned"
+          "status": "planned",
+          "retrospective": "none"
         },
         {
           "id": "initiative-checkout/1.1",
