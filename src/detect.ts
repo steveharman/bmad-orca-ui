@@ -37,7 +37,7 @@ const folder = (value: string | undefined, fallback: string) =>
   (value ?? fallback).replace(/^\{project-root\}\/?/, '').replace(/\/+$/, '') || fallback
 
 /** v7's output folder: core.output_folder, the custom configs winning over the installer's. */
-async function outputFolder(root: string): Promise<string> {
+export async function outputFolder(root: string): Promise<string> {
   let value: string | undefined
   for (const file of ['_bmad/config.toml', '_bmad/custom/config.toml', '_bmad/custom/config.user.toml'])
     value = valueOf(await read(root, file), 'output_folder', 'core') ?? value
@@ -45,7 +45,7 @@ async function outputFolder(root: string): Promise<string> {
 }
 
 /** Where v7's setup can put the project's skills (config_utils.py's DEFAULT_SKILL_ROOT_CANDIDATES). */
-const SKILL_ROOTS = ['.agents', '.claude', '.agent', '.cline', '.codex', '.cursor', '.windsurf', '.bob', '.adal'].map((d) => `${d}/skills`).concat('skills')
+export const SKILL_ROOTS = ['.agents', '.claude', '.agent', '.cline', '.codex', '.cursor', '.windsurf', '.bob', '.adal'].map((d) => `${d}/skills`).concat('skills')
 
 /** v7's containers: initiative, epic and program folders in the output folder. */
 const CONTAINER = /^(initiative|epic|program)-/
