@@ -1,6 +1,6 @@
 // v7 story and epic detail, asked of the worker as the panel asks it (bmad.show, bmad.open), on copies of the v7 fixture.
 // These run the real vendored tickets.py with uv; without uv they are skipped, saying so.
-import { cp, mkdtemp, rm } from 'node:fs/promises'
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { test as nodeTest } from 'node:test'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -167,5 +167,22 @@ test('with the Initiative picker on All or another initiative, details and Plans
     assert.equal(o.file, undefined)
     const b = await show(worker, 'story-dark-mode.md')
     assert.equal(b.file, '_bmad-output/backlog/story-dark-mode.md')
+  }, { initiative: 'all' })
+})
+
+test('Open in editor finds the item in the initiative the picker shows, not only BMAD’s active one', async () => {
+  // BMAD's active initiative is onboarding; the picker shows checkout.
+  await withProject(async (worker, host, dir) => {
+    await writeFile(join(dir, '_bmad/custom/config.user.toml'), '[core]\nactive_initiative = "initiative-onboarding"\n')
+    assert.deepEqual(await worker.request('bmad.open', { id: '1.1' }), { ok: true })
+    assert.deepEqual(host.callsOf('editor.open').map((c) => c.path), [
+      `${CART}/tickets/story-shoppers-add-items-to-a-cart.md`,
+      `${CART}/tickets/story-shoppers-add-items-to-a-cart-plan.md`
+    ])
+  }, { initiative: 'initiative-checkout' })
+  // On All, ids carry their initiative.
+  await withProject(async (worker, host) => {
+    assert.deepEqual(await worker.request('bmad.open', { id: 'initiative-checkout/epic-cart' }), { ok: true })
+    assert.deepEqual(host.callsOf('editor.open').map((c) => c.path), [`${CART}/epic-cart.md`])
   }, { initiative: 'all' })
 })
