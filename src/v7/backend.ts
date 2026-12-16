@@ -8,6 +8,7 @@ import { outputFolder } from '../detect'
 import '../protocol'
 import { ALL, initiativesOf } from './initiatives'
 import { ScriptError, tickets } from './tickets'
+import { act } from './write'
 
 /**
  * v7's story statuses in board order, each with its category. `planned` is the plugin's name for a story with no
@@ -112,8 +113,11 @@ export async function readTree(root: string, initiative?: string, prefix = '') {
   )
   const ids = new Set(epics.map((e) => e.id))
   const raw = [...answer.tickets, ...(answer.backlog?.tickets ?? [])]
-  const rows = raw.map((r) => ({ ...r, ref: prefix + r.ref }))
-  return { epics, rows, items: [...epics, ...raw.map((r) => story(r, ids, prefix))] }
+  // `at` is how tickets.py names the row again (mark, find): its folder (none = the active initiative) and its own ref.
+  const rows = raw.map((r) => ({ ...r, ref: prefix + r.ref, at: { dir: r.epic === 'backlog' ? 'backlog' : initiative, ref: r.ref } }))
+  // Each epic's own file, the one its status line lives in.
+  const epicFiles = new Map((answer.epics ?? []).flatMap((e) => (e.folder ? [[prefix + e.folder, join(container, e.folder, `${e.folder}.md`)] as const] : [])))
+  return { epics, rows, epicFiles, items: [...epics, ...raw.map((r) => story(r, ids, prefix))] }
 }
 
 type Tree = Awaited<ReturnType<typeof readTree>>
@@ -121,6 +125,7 @@ type Tree = Awaited<ReturnType<typeof readTree>>
 const merged = (trees: Tree[]): Tree => ({
   epics: trees.flatMap((t) => t.epics),
   rows: trees.flatMap((t) => t.rows),
+  epicFiles: new Map(trees.flatMap((t) => [...t.epicFiles])),
   items: [...trees.flatMap((t) => t.items.filter((b) => b.kind === 'epic')), ...trees.flatMap((t) => t.items.filter((b) => b.kind === 'story'))]
 })
 
@@ -129,7 +134,7 @@ const merged = (trees: Tree[]): Tree => ({
  * when the chosen one is gone); a chosen initiative; or All, every initiative with its folder before its ids. Backlog
  * items come with each, as they do with BMAD's own default.
  */
-async function readScope(root: string, scope?: Scope) {
+export async function readScope(root: string, scope?: Scope) {
   const initiatives = await initiativesOf(root)
   const chosen = scope?.initiative ?? ''
   const known = initiatives.some((i) => i.id === chosen)
@@ -195,7 +200,5 @@ export const v7: Backend = {
     return { ...item, ...(row?.risk ? { risk: row.risk } : {}), ...(row?.blocked_reason ? { blockedReason: row.blocked_reason } : {}) }
   },
 
-  async act() {
-    return { ok: false, problem: 'failed', error: 'Changing v7 statuses is not available yet.' }
-  }
+  act: (root, action, scope) => act(root, action, scope)
 }

@@ -181,7 +181,8 @@ export default function activate(orca: OrcaWorkerApi): void {
       const readOnly = await backend.readOnly?.(ws.path)
       if (readOnly) return { ok: false, problem: 'read-only', error: readOnly }
       // Every version's writer sits behind this one request: the backend checks the status is its version's and writes.
-      return plain(await oneAtATime(ws.path, () => backend.act(ws.path, action)))
+      const scope = await scopeOf(orca, ws)
+      return plain(await oneAtATime(ws.path, () => backend.act(ws.path, action, scope)))
     } catch (err) {
       return { ok: false, ...failed(err) }
     }

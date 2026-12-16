@@ -16,8 +16,8 @@ export interface Backend {
   list(root: string, scope?: Scope): Promise<ListData>
   /** Null when no Item has this id. */
   show(root: string, id: string, scope?: Scope): Promise<ItemDetail | null>
-  /** Validated for shape by the worker; the backend checks the status belongs to its version and the tick still matches. */
-  act(root: string, action: ItemAction): Promise<ActResult>
+  /** Validated for shape by the worker; the backend checks the status belongs to its version and the tick still matches. `scope` resolves v7's ids. */
+  act(root: string, action: ItemAction, scope?: Scope): Promise<ActResult>
   /** Set when this workspace's writes are off, saying why (v7 without uv or the ticket script). */
   readOnly?(root: string): Promise<string | undefined>
 }
