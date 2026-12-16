@@ -89,7 +89,7 @@ export function save() {
   }, 300)
 }
 
-/** The plugin's per-workspace preferences: Hide done, the filter and the Version override (which the worker reads too); the Initiative joins them later. */
+/** The plugin's per-workspace preferences: Hide done, the filter, the Version override and the Initiative choice (which the worker reads too). */
 const prefsKey = () => keyOfPrefs(state.ws ?? '')
 
 /** Reads the workspace's preferences; the other view may have changed them since. Returns whether they differ. */

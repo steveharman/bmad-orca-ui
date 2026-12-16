@@ -7,12 +7,15 @@ import { v7 } from './v7/backend'
 
 export { detect }
 
+/** What part of the project to read: v7's Initiative picker choice ('' = BMAD's active initiative, 'all' = All). Other versions ignore it. */
+export type Scope = { initiative?: string }
+
 /** One BMAD version's way of reading and writing a project. `root` is the workspace folder. */
 export interface Backend {
   version: BmadVersion
-  list(root: string): Promise<ListData>
+  list(root: string, scope?: Scope): Promise<ListData>
   /** Null when no Item has this id. */
-  show(root: string, id: string): Promise<ItemDetail | null>
+  show(root: string, id: string, scope?: Scope): Promise<ItemDetail | null>
   /** Validated for shape by the worker; the backend checks the status belongs to its version and the tick still matches. */
   act(root: string, action: ItemAction): Promise<ActResult>
   /** Set when this workspace's writes are off, saying why (v7 without uv or the ticket script). */

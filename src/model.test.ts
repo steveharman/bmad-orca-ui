@@ -179,18 +179,22 @@ test('each epic carries its unfiltered progress, loaded done and total', () => {
 
 // ---------- preferences, and the Epic filter ----------
 test('saved preferences are read soundly whatever was stored', () => {
-  assert.deepEqual(model.readPrefs(null), { hideDone: false, epics: [], version: 'auto' })
-  assert.deepEqual(model.readPrefs({ hideDone: true, epics: ['epic-1', 'epic-1', 7, model.NO_EPIC], version: 'v7' }), { hideDone: true, epics: ['epic-1', model.NO_EPIC], version: 'v7' })
-  assert.deepEqual(model.readPrefs({ epics: 'junk', version: 'v5' }), { hideDone: false, epics: [], version: 'auto' })
-  assert.deepEqual(model.readPrefs('junk'), { hideDone: false, epics: [], version: 'auto' })
+  assert.deepEqual(model.readPrefs(null), { hideDone: false, epics: [], version: 'auto', initiative: '' })
+  assert.deepEqual(
+    model.readPrefs({ hideDone: true, epics: ['epic-1', 'epic-1', 7, model.NO_EPIC], version: 'v7', initiative: 'initiative-x' }),
+    { hideDone: true, epics: ['epic-1', model.NO_EPIC], version: 'v7', initiative: 'initiative-x' }
+  )
+  assert.deepEqual(model.readPrefs({ epics: 'junk', version: 'v5', initiative: 7 }), { hideDone: false, epics: [], version: 'auto', initiative: '' })
+  assert.deepEqual(model.readPrefs('junk'), { hideDone: false, epics: [], version: 'auto', initiative: '' })
 })
 
-test('preferences are the same when Hide done, the epics in order and the Version override agree', () => {
-  const p = (hideDone: boolean, epics: string[], version: VersionChoice = 'auto') => ({ hideDone, epics, version })
+test('preferences are the same when Hide done, the epics in order, the Version override and the Initiative agree', () => {
+  const p = (hideDone: boolean, epics: string[], version: VersionChoice = 'auto', initiative = '') => ({ hideDone, epics, version, initiative })
   assert.equal(model.samePrefs(p(true, ['a', 'b']), p(true, ['a', 'b'])), true)
   assert.equal(model.samePrefs(p(true, ['a']), p(false, ['a'])), false)
   assert.equal(model.samePrefs(p(false, ['a', 'b']), p(false, ['a'])), false)
   assert.equal(model.samePrefs(p(false, [], 'v6'), p(false, [])), false)
+  assert.equal(model.samePrefs(p(false, [], 'v7', 'all'), p(false, [], 'v7')), false)
 })
 
 /** Two epics, a story in each, a done story in E1, and a Backlog item with no epic. */
