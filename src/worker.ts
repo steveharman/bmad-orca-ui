@@ -8,6 +8,7 @@ import { dirname, isAbsolute, join, normalize, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { backendFor, versionOf } from './backend'
+import { prefsKey, readPrefs } from './model'
 import './protocol'
 
 const run = promisify(execFile)
@@ -41,9 +42,10 @@ async function projectOf(cwd: string): Promise<string> {
   return dir
 }
 
-/** The Version override of a workspace. Stored with the plugin's per-workspace preferences by bmadui-7e8.2; Auto until then. */
-async function choiceOf(_ws: Workspace): Promise<VersionChoice> {
-  return 'auto'
+/** The Version override of a workspace: the panel keeps it in the plugin's per-workspace preferences, which the worker shares. Read on every request, so a change counts at once. */
+async function choiceOf(orca: OrcaWorkerApi, ws: Workspace): Promise<VersionChoice> {
+  const raw = await orca.storage.get(prefsKey(ws.path)).catch(() => null)
+  return readPrefs(raw).version
 }
 
 const failed = (err: unknown) => ({ problem: 'failed' as const, error: ((err as Error)?.message ?? String(err)).trim() })
@@ -96,7 +98,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     const ws = await focused(orca)
     if (!ws) return { workspace: null, items: [], ready: [], problem: 'no-workspace' as const }
     try {
-      const choice = await choiceOf(ws)
+      const choice = await choiceOf(orca, ws)
       const backend = await backendFor(ws.path, choice)
       if (!backend) return { workspace: ws.path, items: [], ready: [], problem: 'no-project' as const }
       const [data, project] = await Promise.all([backend.list(ws.path), projectOf(ws.path)])
@@ -112,7 +114,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('bmad.workspace', async () => {
     const ws = await focused(orca)
     if (!ws) return { workspace: null, bmad: null, choice: 'auto' as const }
-    const choice = await choiceOf(ws)
+    const choice = await choiceOf(orca, ws)
     const bmad = await versionOf(ws.path, choice).catch(() => null)
     return { workspace: ws.path, bmad, choice, ...(bmad ? {} : { problem: 'no-project' as const }) }
   })
@@ -121,7 +123,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     const ws = await focused(orca)
     if (!ws) return { item: null, problem: 'no-workspace' as const }
     try {
-      const backend = await backendFor(ws.path, await choiceOf(ws))
+      const backend = await backendFor(ws.path, await choiceOf(orca, ws))
       if (!backend) return { item: null, problem: 'no-project' as const }
       if (!isValue(id)) return { item: null, problem: 'not-found' as const }
       const item = await backend.show(ws.path, id)
@@ -137,7 +139,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     const ws = await focused(orca)
     if (!ws) return noWorkspace
     try {
-      const backend = await backendFor(ws.path, await choiceOf(ws))
+      const backend = await backendFor(ws.path, await choiceOf(orca, ws))
       if (!backend) return noProject
       const readOnly = await backend.readOnly?.(ws.path)
       if (readOnly) return { ok: false, problem: 'read-only', error: readOnly }

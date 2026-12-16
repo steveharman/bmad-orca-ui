@@ -11,6 +11,7 @@ import { Menu } from './menu.ts'
 import { routeOf, save, state, t, WIDE } from './state.ts'
 import type { Route } from './state.ts'
 import { Toast } from './toast.ts'
+import { VersionBadge } from './version.ts'
 import { ago, wsName } from './ui.ts'
 import { render as draw } from './vendor/preact.js'
 import { detailView } from './views/detail.ts'
@@ -44,7 +45,6 @@ function App() {
 }
 
 /** The BMAD version in use, beside the workspace's name. */
-export const versionBadge = () => (state.list?.bmad ? html`<span class="ver num" title=${t().bmadVersion}>${state.list.bmad}</span>` : null)
 
 function Header({ route }: { route: Route }) {
   const m = t()
@@ -54,7 +54,7 @@ function Header({ route }: { route: Route }) {
   return html`
     <header>
       <div class="bar">
-        <div class="brand"><b>BMAD</b><span id="ws">${wsName()}</span>${versionBadge()}</div>
+        <div class="brand"><b>BMAD</b><span id="ws">${wsName()}</span><${VersionBadge} /></div>
         <button class="ib" type="button" hidden=${!ok} aria-label=${m.openBoard} title=${m.openBoard} onClick=${openBoard} dangerouslySetInnerHTML=${{ __html: ICON.expand }} />
       </div>
       <div class="search" id="searchbox" hidden=${route !== 'list' || !usable}>

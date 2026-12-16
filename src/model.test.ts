@@ -179,15 +179,18 @@ test('each epic carries its unfiltered progress, loaded done and total', () => {
 
 // ---------- preferences, and the Label filter until the Epic filter replaces it ----------
 test('saved preferences are read soundly whatever was stored', () => {
-  assert.deepEqual(model.readPrefs(null), { hideDone: false, labels: [] })
-  assert.deepEqual(model.readPrefs({ hideDone: true, labels: ['a', 'a', 7, model.NO_LABEL] }), { hideDone: true, labels: ['a', model.NO_LABEL] })
-  assert.deepEqual(model.readPrefs({ labels: 'junk' }), { hideDone: false, labels: [] })
+  assert.deepEqual(model.readPrefs(null), { hideDone: false, labels: [], version: 'auto' })
+  assert.deepEqual(model.readPrefs({ hideDone: true, labels: ['a', 'a', 7, model.NO_LABEL], version: 'v7' }), { hideDone: true, labels: ['a', model.NO_LABEL], version: 'v7' })
+  assert.deepEqual(model.readPrefs({ labels: 'junk', version: 'v5' }), { hideDone: false, labels: [], version: 'auto' })
+  assert.deepEqual(model.readPrefs('junk'), { hideDone: false, labels: [], version: 'auto' })
 })
 
-test('preferences are the same when Hide done and the labels in order agree', () => {
-  assert.equal(model.samePrefs({ hideDone: true, labels: ['a', 'b'] }, { hideDone: true, labels: ['a', 'b'] }), true)
-  assert.equal(model.samePrefs({ hideDone: true, labels: ['a'] }, { hideDone: false, labels: ['a'] }), false)
-  assert.equal(model.samePrefs({ hideDone: false, labels: ['a', 'b'] }, { hideDone: false, labels: ['a'] }), false)
+test('preferences are the same when Hide done, the labels in order and the Version override agree', () => {
+  const p = (hideDone: boolean, labels: string[], version: VersionChoice = 'auto') => ({ hideDone, labels, version })
+  assert.equal(model.samePrefs(p(true, ['a', 'b']), p(true, ['a', 'b'])), true)
+  assert.equal(model.samePrefs(p(true, ['a']), p(false, ['a'])), false)
+  assert.equal(model.samePrefs(p(false, ['a', 'b']), p(false, ['a'])), false)
+  assert.equal(model.samePrefs(p(false, [], 'v6'), p(false, [])), false)
 })
 
 test('with no labelled item, a label selection means All', () => {

@@ -72,6 +72,13 @@ export async function loadDetail(id: string) {
   render()
 }
 
+/** The version the worker reads the workspace as, which the badge shows: the list says it only when that version has a backend. */
+async function refreshVersion() {
+  const asked = switches
+  const answer = await request('bmad.workspace').catch(() => null)
+  if (answer && asked === switches && answer.workspace === state.ws) state.bmad = answer.bmad
+}
+
 /** Counts workspace switches: a list asked for before the last one belongs to the workspace left. */
 let switches = 0
 
@@ -79,7 +86,10 @@ let switches = 0
 export async function switchWorkspace() {
   const seq = ++switches
   const answer = await request('bmad.workspace').catch(() => null)
-  if (answer && seq === switches && useWorkspace(answer.workspace)) render({ top: true })
+  if (answer && seq === switches && useWorkspace(answer.workspace)) {
+    state.bmad = answer.bmad
+    render({ top: true })
+  }
   refresh()
 }
 
@@ -98,7 +108,7 @@ export function refresh() {
   const id = state.ui.openId
   state.reloading++
   render()
-  Promise.all([refreshList().then(loadPrefs), id ? loadDetail(id) : null]).finally(() => {
+  Promise.all([refreshList().then(() => Promise.all([loadPrefs(), refreshVersion()])), id ? loadDetail(id) : null]).finally(() => {
     state.reloading--
     refreshing = false
     settle(call)

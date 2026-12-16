@@ -1,0 +1,70 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Shoppers add items to a cart"
+description = "A shopper adds an item and sees it in the cart."
+verify = "Add two items; both show with the right total."
+covers = ["E01-REQ-01"]
+after = []
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Shoppers change quantities"
+description = "A shopper changes a quantity and the total updates."
+verify = "Change a quantity from 1 to 3; the total triples."
+covers = ["E01-REQ-02"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "spike"
+title = "Pick a cart persistence store"
+description = "Decide where an anonymous cart lives between visits."
+verify = "A decision record names the store."
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 4
+type = "bug"
+title = "Removing the last item leaves a zero total row"
+description = "The cart shows a 0.00 total row after the last item is removed."
+verify = "Remove the only item; the cart shows its empty state."
+after = [1]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Shoppers save a cart for later"
+description = "Dropped: out of scope for launch."
+after = []
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Shoppers see a cart badge"
+description = "The header shows the number of items in the cart."
+verify = "Add an item; the badge reads 1."
+after = [2]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Shoppers empty the cart in one click"
+description = "A Clear button removes every item at once."
+verify = "Add three items, press Clear; the cart is empty."
+after = [1]
+hitl = false
+risk = "low"

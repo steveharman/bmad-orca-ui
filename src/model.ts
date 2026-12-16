@@ -113,16 +113,26 @@ export function byEpic(items: Item[]) {
 /** The Label filter's "No label" choice. The Epic filter (bmadui-7e8.8) replaces labels with epics. */
 export const NO_LABEL = ''
 
-/** What the person chose to see: finished work left out, and the label selection (none chosen means all). One record per workspace, read by every surface. */
-export type Prefs = { hideDone: boolean; labels: string[] }
+/**
+ * What the person chose for a workspace: finished work left out, the label selection (none chosen means all), and
+ * the Version override. One record per workspace under `prefs:<workspace path>` in the plugin's storage, read by
+ * every surface and by the worker, which reads `version` on each request.
+ */
+export type Prefs = { hideDone: boolean; labels: string[]; version: VersionChoice }
 
-export const DEFAULT_PREFS: Prefs = { hideDone: false, labels: [] }
+export const DEFAULT_PREFS: Prefs = { hideDone: false, labels: [], version: 'auto' }
+
+/** The storage key of a workspace's preferences. */
+export const prefsKey = (workspace: string) => `prefs:${workspace}`
+
+const CHOICES: readonly VersionChoice[] = ['auto', 'v6', 'v7']
 
 /** The saved preferences, sound whatever was stored. */
 export function readPrefs(raw: unknown): Prefs {
-  const saved = (raw ?? {}) as { hideDone?: unknown; labels?: unknown }
+  const saved = (raw && typeof raw === 'object' ? raw : {}) as { hideDone?: unknown; labels?: unknown; version?: unknown }
   const labels = Array.isArray(saved.labels) ? saved.labels : []
-  return { hideDone: Boolean(saved.hideDone), labels: [...new Set(labels.filter((l): l is string => typeof l === 'string'))] }
+  const version = CHOICES.find((c) => c === saved.version) ?? 'auto'
+  return { hideDone: Boolean(saved.hideDone), labels: [...new Set(labels.filter((l): l is string => typeof l === 'string'))], version }
 }
 
 /** Every label some item carries, sorted: what the Label filter offers. */
@@ -136,7 +146,7 @@ export const effectiveLabels = (selected: string[], items: Item[]) => {
 }
 
 /** Whether two sets of preferences say the same. */
-export const samePrefs = (a: Prefs, b: Prefs) => a.hideDone === b.hideDone && a.labels.length === b.labels.length && a.labels.every((l, i) => l === b.labels[i])
+export const samePrefs = (a: Prefs, b: Prefs) => a.hideDone === b.hideDone && a.version === b.version && a.labels.length === b.labels.length && a.labels.every((l, i) => l === b.labels[i])
 
 /** Each epic's counted progress, by epic id, when the backend counts it. */
 export type Progress = Record<string, { done: number; total: number }>
@@ -149,7 +159,7 @@ function epicDone(epic: Item, kids: Item[], progress: Progress | undefined) {
 }
 
 /** What a view shows of these items under the preferences: the items, the effective `labels`, the epics, and a test for any one item. Each epic lists the stories it shows and carries its unfiltered progress, `loaded`. */
-export function viewOf(items: Item[], progress: Progress | undefined, prefs: Prefs) {
+export function viewOf(items: Item[], progress: Progress | undefined, prefs: Pick<Prefs, 'hideDone' | 'labels'>) {
   const all = byEpic(items)
   const labels = effectiveLabels(prefs.labels, items)
   const chosen = new Set(labels)

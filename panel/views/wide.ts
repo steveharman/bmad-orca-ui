@@ -6,7 +6,8 @@ import { items, epicFor, readySet, search, shownList, epicProgress, visible, vis
 import { anchorOf, glyph, html } from '../dom.ts'
 import { isOpen, openMenu } from '../menu.ts'
 import type { MenuItem } from '../menu.ts'
-import { render, versionBadge } from '../render.ts'
+import { render } from '../render.ts'
+import { VersionBadge } from '../version.ts'
 import { save, state, t } from '../state.ts'
 import type { Route } from '../state.ts'
 import { empty, listSkeleton, problemState, epicColor, groupGlyph, groupName, epicBar, wsName, statusLabel } from '../ui.ts'
@@ -135,7 +136,7 @@ export function WideHeader({ route, onSearch, onSearchKey }: { route: Route; onS
   return html`
     <header class="wide-h">
       <div class="bar">
-        <div class="brand"><b>BMAD</b><span>${wsName()}</span>${versionBadge()}</div>
+        <div class="brand"><b>BMAD</b><span>${wsName()}</span><${VersionBadge} /></div>
         <nav class="views" role="tablist" aria-label=${m.layout}>
           ${views.map(
             ([v, label, icon]) => html`<button key=${v} class="view" role="tab" type="button" aria-selected=${String(route === 'list' && state.ui.view === v)} onClick=${pick(v)}>

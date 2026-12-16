@@ -1,7 +1,7 @@
 // The panel's state, and what survives a reload: each workspace's view and its last list.
 import type { OpenMenu } from './menu.ts'
 import { messages } from '../src/i18n.ts'
-import { DEFAULT_PREFS, readPrefs, samePrefs } from '../src/model.ts'
+import { DEFAULT_PREFS, prefsKey as keyOfPrefs, readPrefs, samePrefs } from '../src/model.ts'
 import type { Prefs } from '../src/model.ts'
 import type { JsonValue, PluginRequestOutput } from 'orca'
 import { details } from './data.ts'
@@ -39,6 +39,8 @@ export const state = {
   ui: DEFAULT_UI(),
   /** What the person leaves out of view, shared by the panel and the full-screen view; kept apart from `ui`, which each keeps its own. */
   prefs: { ...DEFAULT_PREFS } as Prefs,
+  /** The BMAD version the worker reads the workspace as: the Version override, else what detection found. */
+  bmad: null as BmadVersion | null,
   list: null as ListAnswer | null,
   loadedAt: null as number | null,
   detail: null as Detail | null,
@@ -87,8 +89,8 @@ export function save() {
   }, 300)
 }
 
-/** The plugin's per-workspace preferences: Hide done and the filter today; the Version override and the Initiative join them later. */
-const prefsKey = () => `prefs:${state.ws ?? ''}`
+/** The plugin's per-workspace preferences: Hide done, the filter and the Version override (which the worker reads too); the Initiative joins them later. */
+const prefsKey = () => keyOfPrefs(state.ws ?? '')
 
 /** Reads the workspace's preferences; the other view may have changed them since. Returns whether they differ. */
 export async function loadPrefs() {
@@ -110,8 +112,8 @@ export async function loadPrefs() {
 
 let prefsWrite: Promise<unknown> = Promise.resolve()
 
-/** Changes some preferences at once, and keeps them for this workspace: the stored record is read and only the changed fields written, so the other view's change survives. */
-export function setPrefs(change: Partial<Prefs>) {
+/** Changes some preferences at once, and keeps them for this workspace: the stored record is read and only the changed fields written, so the other view's change survives. Resolves once written. */
+export function setPrefs(change: Partial<Prefs>): Promise<unknown> {
   state.prefs = { ...state.prefs, ...change }
   const key = prefsKey()
   const write = async () => {
@@ -126,6 +128,7 @@ export function setPrefs(change: Partial<Prefs>) {
     await orca.storage.set(key, { ...stored, ...readPrefs(raw), ...change } as unknown as JsonValue)
   }
   prefsWrite = prefsWrite.then(write).catch(() => {})
+  return prefsWrite
 }
 
 const listKey = (ws: string) => `list:${ws}`
@@ -152,6 +155,7 @@ export function useWorkspace(ws: string | null) {
   state.ws = ws
   state.ui = { ...DEFAULT_UI(), ...(saved?.ui ?? {}) }
   state.prefs = { ...DEFAULT_PREFS }
+  state.bmad = saved?.list?.bmad ?? null
   state.list = saved?.list ?? null
   state.loadedAt = saved?.loadedAt ?? null
   state.detail = saved?.detail ?? null

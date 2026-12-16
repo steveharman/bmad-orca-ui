@@ -1,0 +1,20 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Shoppers pay by card"
+description = "A shopper pays with a card and sees a confirmation."
+verify = "Pay with a test card; the confirmation shows."
+after = ["1.2"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Shoppers get an emailed receipt"
+description = "A paid order emails a receipt."
+verify = "Pay; a receipt arrives."
+after = [1]
+hitl = false
+risk = "low"

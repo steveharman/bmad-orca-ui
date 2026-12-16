@@ -6,6 +6,11 @@ const en = {
   loadingItems: 'Loading stories',
   loadingItem: (id: string) => `Loading ${id}`,
   bmadVersion: 'BMAD version in use',
+  versionMenu: (v: string) => `BMAD version in use: ${v}. Choose another`,
+  noVersion: 'No BMAD',
+  versionAuto: 'Auto',
+  versionAutoHint: 'from the project’s files',
+  versionForced: 'chosen for this workspace',
   openBoard: 'Open the full-screen view',
 
   // List
@@ -128,6 +133,11 @@ const fr: Messages = {
   loadingItems: 'Chargement des stories',
   loadingItem: (id) => `Chargement de ${id}`,
   bmadVersion: 'Version de BMAD utilisée',
+  versionMenu: (v) => `Version de BMAD utilisée : ${v}. En choisir une autre`,
+  noVersion: 'Pas de BMAD',
+  versionAuto: 'Auto',
+  versionAutoHint: 'selon les fichiers du projet',
+  versionForced: 'choisie pour cet espace de travail',
   openBoard: 'Ouvrir en grand',
 
   ready: 'Prêtes',

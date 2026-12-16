@@ -1,0 +1,9 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Shoppers sign up with email"
+description = "A shopper creates an account with an email address."
+verify = "Sign up; the welcome page shows."
+after = []
+hitl = false
+risk = "low"

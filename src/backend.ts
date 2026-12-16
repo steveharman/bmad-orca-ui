@@ -1,6 +1,9 @@
 // Where a BMAD version's reader and writer plug in. The worker asks `backendFor` for the focused workspace's
 // backend and gets one shape back whatever the version: the UI never knows which one answered.
 import './protocol'
+import { detect } from './detect'
+
+export { detect }
 
 /** One BMAD version's way of reading and writing a project. `root` is the workspace folder. */
 export interface Backend {
@@ -12,14 +15,6 @@ export interface Backend {
   act(root: string, action: ItemAction): Promise<ActResult>
   /** Set when this workspace's writes are off, saying why (v7 without uv or the ticket script). */
   readOnly?(root: string): Promise<string | undefined>
-}
-
-/**
- * The BMAD version a workspace's files say it uses, or null when it holds no BMAD project.
- * Detection lands with bmadui-7e8.2: until then no workspace reads as a BMAD project.
- */
-export async function detect(_root: string): Promise<BmadVersion | null> {
-  return null
 }
 
 /** The backend of each version: v6 lands with bmadui-7e8.3, v7 with bmadui-7e8.10. */
