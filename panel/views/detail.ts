@@ -41,16 +41,18 @@ export function detailView() {
     : b.file || b.kind === 'story' ? html`<p class="empty-line">${b.file ? m.emptyFile : m.noFileYet}</p>` : null
   const body = [
     desc ? html`<div class="desc">${desc}</div>` : null,
+    // v7: a story still planned has no Plan yet; BMAD writes one when its build starts.
+    b.kind === 'story' && b.status === 'planned' && !b.plan ? html`<p class="empty-line">${m.noPlanYet}</p>` : null,
     ...(b.plan?.sections ?? []).map((s, i) => section(`plan:${i}`, s.title, null, true, () => markdown(flat(s.body), openLink))),
     stories.length ? section('stories', m.stories, stories.length, true, () => stories.map(storyLink)) : null,
     b.retroActions?.length
       ? section('retro', m.retroActions, b.retroActions.length, true, () => html`<ul>${b.retroActions!.map((a) => html`<li>${a.text} <span class="muted">· ${statusLabel(a.status)}</span></li>`)}</ul>`)
       : null
   ]
-  const facts = [['ID', b.id], [m.file, b.file]].filter(([, v]) => v)
+  const facts = [['ID', b.id], [m.file, b.file], [m.planFile, b.plan?.file]].filter(([, v]) => v)
   return html`
     <div>
-      ${topbar(crumbs(b.id, epic), b.file ? editButton(b.id, m.openInEditor) : null)}
+      ${topbar(crumbs(b.id, epic), b.file || b.plan ? editButton(b.id, m.openInEditor) : null)}
       ${WIDE
         ? html`<div class="page">
             <h1>${b.title}</h1>
@@ -87,7 +89,7 @@ export function taskBoxes(b: ItemDetail, file: string | undefined, start: number
   }
 }
 
-/** Open in editor: shown only when the item has a file. */
+/** Open in editor: shown only when the item has a file or a Plan (it opens both). */
 const editButton = (id: string, label: string) =>
   html`<button class="ib" type="button" aria-label=${label} title=${label} data-k="open-file" onClick=${() => openFile(id)} dangerouslySetInnerHTML=${{ __html: ICON.edit }} />`
 

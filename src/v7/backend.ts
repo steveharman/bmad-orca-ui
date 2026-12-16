@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import type { Backend, Scope } from '../backend'
 import { outputFolder } from '../detect'
 import '../protocol'
+import { epicDetail, storyDetail } from './detail'
 import { ALL, initiativesOf } from './initiatives'
 import { ScriptError, tickets } from './tickets'
 import { act } from './write'
@@ -113,19 +114,24 @@ export async function readTree(root: string, initiative?: string, prefix = '') {
   )
   const ids = new Set(epics.map((e) => e.id))
   const raw = [...answer.tickets, ...(answer.backlog?.tickets ?? [])]
-  // `at` is how tickets.py names the row again (mark, find): its folder (none = the active initiative) and its own ref.
-  const rows = raw.map((r) => ({ ...r, ref: prefix + r.ref, at: { dir: r.epic === 'backlog' ? 'backlog' : initiative, ref: r.ref } }))
-  // Each epic's own file, the one its status line lives in.
-  const epicFiles = new Map((answer.epics ?? []).flatMap((e) => (e.folder ? [[prefix + e.folder, join(container, e.folder, `${e.folder}.md`)] as const] : [])))
-  return { epics, rows, epicFiles, items: [...epics, ...raw.map((r) => story(r, ids, prefix))] }
+  const rows = raw.map((r) => ({ ...r, ref: prefix + r.ref }))
+  // Where each item's files are, for its detail: a story's ref and folder as tickets.py `find` takes them, an epic's folder.
+  const origins = new Map<string, Origin>([
+    ...(answer.epics ?? []).map((e): [string, Origin] => [prefix + (e.folder ?? e.slug), { ref: e.folder ?? e.slug, dir: initiative, container }]),
+    ...raw.map((r): [string, Origin] => [prefix + r.ref, { ref: r.ref, dir: initiative, container }])
+  ])
+  return { epics, rows, origins, items: [...epics, ...raw.map((r) => story(r, ids, prefix))] }
 }
+
+/** Where an item is read from: its ref in `dir` (none = BMAD's active initiative), and its tickets folder. */
+export type Origin = { ref: string; dir?: string; container: string }
 
 type Tree = Awaited<ReturnType<typeof readTree>>
 
 const merged = (trees: Tree[]): Tree => ({
   epics: trees.flatMap((t) => t.epics),
   rows: trees.flatMap((t) => t.rows),
-  epicFiles: new Map(trees.flatMap((t) => [...t.epicFiles])),
+  origins: new Map(trees.flatMap((t) => [...t.origins])),
   items: [...trees.flatMap((t) => t.items.filter((b) => b.kind === 'epic')), ...trees.flatMap((t) => t.items.filter((b) => b.kind === 'story'))]
 })
 
@@ -193,11 +199,18 @@ export const v7: Backend = {
   },
 
   async show(root, id, scope) {
-    const { items, rows } = (await readScope(root, scope)).tree
+    const { items, rows, origins } = (await readScope(root, scope)).tree
     const item = items.find((b) => b.id === id)
-    if (!item) return null
+    const origin = origins.get(id)
+    if (!item || !origin) return null
+    if (item.kind === 'epic') return { ...item, ...(await epicDetail(root, origin.container, origin.ref)) }
     const row = rows.find((r) => r.ref === id)
-    return { ...item, ...(row?.risk ? { risk: row.risk } : {}), ...(row?.blocked_reason ? { blockedReason: row.blocked_reason } : {}) }
+    return {
+      ...item,
+      ...(row?.risk ? { risk: row.risk } : {}),
+      ...(row?.blocked_reason ? { blockedReason: row.blocked_reason } : {}),
+      ...(await storyDetail(root, origin.ref, origin.dir))
+    }
   },
 
   act: (root, action, scope) => act(root, action, scope)

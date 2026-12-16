@@ -161,9 +161,11 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       const backend = await backendFor(ws.path, await choiceOf(orca, ws))
       if (!backend) return noProject
-      const file = isValue(id) ? (await backend.show(ws.path, id))?.file : undefined
-      if (!isInside(file)) return { ok: false, problem: 'not-found' }
-      await orca.host.call('editor.open', { workspaceId: ws.id, path: file })
+      // The item's file, then (v7) its Plan's, so the Plan ends up in front.
+      const item = isValue(id) ? await backend.show(ws.path, id) : null
+      const files = [item?.file, item?.plan?.file].filter((f): f is string => isInside(f))
+      if (!files.length) return { ok: false, problem: 'not-found' }
+      for (const path of files) await orca.host.call('editor.open', { workspaceId: ws.id, path })
       return { ok: true }
     } catch (err) {
       return { ok: false, ...failed(err) }
