@@ -121,7 +121,7 @@ async function withStorage(name: string, storage: (dir: string) => Record<string
 }
 
 test('the Version override in the workspace’s preferences beats detection', async () => {
-  const forced = await withStorage('v7', (dir) => ({ [`prefs:${dir}`]: { hideDone: true, labels: [], version: 'v6' } }))
+  const forced = await withStorage('v7', (dir) => ({ [`prefs:${dir}`]: { hideDone: true, epics: [], version: 'v6' } }))
   assert.deepEqual(forced.answer, { workspace: forced.dir, bmad: 'v6', choice: 'v6' })
   // Even a folder with no project in it reads as the chosen version.
   const empty = await withStorage('empty', (dir) => ({ [`prefs:${dir}`]: { version: 'v7' } }))
