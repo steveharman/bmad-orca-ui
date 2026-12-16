@@ -36,8 +36,6 @@ declare global {
     retrospective?: string
     /** When its file last changed, ISO; the panel shows the latest moved first. */
     updated_at?: string
-    /** Until the Epic filter replaces the Label filter (bmadui-7e8.8); no backend sets it. */
-    labels?: string[]
   }
 
   /** A checkbox line of a story or a Plan: a Task, or a Subtask under one. */
