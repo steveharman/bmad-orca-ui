@@ -118,9 +118,15 @@ export const NO_LABEL = ''
  * the Version override. One record per workspace under `prefs:<workspace path>` in the plugin's storage, read by
  * every surface and by the worker, which reads `version` on each request.
  */
-export type Prefs = { hideDone: boolean; labels: string[]; version: VersionChoice }
+export type Prefs = {
+  hideDone: boolean
+  labels: string[]
+  version: VersionChoice
+  /** v7's Initiative picker: '' follows BMAD's active initiative, 'all' is All, else an initiative's folder. */
+  initiative: string
+}
 
-export const DEFAULT_PREFS: Prefs = { hideDone: false, labels: [], version: 'auto' }
+export const DEFAULT_PREFS: Prefs = { hideDone: false, labels: [], version: 'auto', initiative: '' }
 
 /** The storage key of a workspace's preferences. */
 export const prefsKey = (workspace: string) => `prefs:${workspace}`
@@ -129,10 +135,11 @@ const CHOICES: readonly VersionChoice[] = ['auto', 'v6', 'v7']
 
 /** The saved preferences, sound whatever was stored. */
 export function readPrefs(raw: unknown): Prefs {
-  const saved = (raw && typeof raw === 'object' ? raw : {}) as { hideDone?: unknown; labels?: unknown; version?: unknown }
+  const saved = (raw && typeof raw === 'object' ? raw : {}) as { hideDone?: unknown; labels?: unknown; version?: unknown; initiative?: unknown }
   const labels = Array.isArray(saved.labels) ? saved.labels : []
   const version = CHOICES.find((c) => c === saved.version) ?? 'auto'
-  return { hideDone: Boolean(saved.hideDone), labels: [...new Set(labels.filter((l): l is string => typeof l === 'string'))], version }
+  const initiative = typeof saved.initiative === 'string' && saved.initiative.length <= 200 && !/[\n\r]/.test(saved.initiative) ? saved.initiative : ''
+  return { hideDone: Boolean(saved.hideDone), labels: [...new Set(labels.filter((l): l is string => typeof l === 'string'))], version, initiative }
 }
 
 /** Every label some item carries, sorted: what the Label filter offers. */
@@ -146,7 +153,7 @@ export const effectiveLabels = (selected: string[], items: Item[]) => {
 }
 
 /** Whether two sets of preferences say the same. */
-export const samePrefs = (a: Prefs, b: Prefs) => a.hideDone === b.hideDone && a.version === b.version && a.labels.length === b.labels.length && a.labels.every((l, i) => l === b.labels[i])
+export const samePrefs = (a: Prefs, b: Prefs) => a.hideDone === b.hideDone && a.version === b.version && a.initiative === b.initiative && a.labels.length === b.labels.length && a.labels.every((l, i) => l === b.labels[i])
 
 /** Each epic's counted progress, by epic id, when the backend counts it. */
 export type Progress = Record<string, { done: number; total: number }>

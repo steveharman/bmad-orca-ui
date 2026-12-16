@@ -12,6 +12,7 @@ import { save, state, t } from '../state.ts'
 import type { Route } from '../state.ts'
 import { empty, listSkeleton, problemState, epicColor, groupGlyph, groupName, epicBar, wsName, statusLabel } from '../ui.ts'
 import { hideDoneBox } from '../hidedone.ts'
+import { initiativeChip } from '../initiative.ts'
 import { clearLabels, labelChip } from '../labelchip.ts'
 import { boardView } from './board.ts'
 import { capped, emptyView, statusGroups } from './list.ts'
@@ -187,6 +188,7 @@ function FilterBar() {
   const active = narrowed()
   return html`
     <div class="filters" role="toolbar" aria-label=${m.filters}>
+      ${initiativeChip()}
       ${chip(
         'status',
         m.status_,
