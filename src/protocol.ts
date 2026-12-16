@@ -36,8 +36,6 @@ declare global {
     retrospective?: string
     /** When its file last changed, ISO; the panel shows the latest moved first. */
     updated_at?: string
-    /** Until the Epic filter replaces the Label filter (bmadui-7e8.8); no backend sets it. */
-    labels?: string[]
   }
 
   /** A checkbox line of a story or a Plan: a Task, or a Subtask under one. */
@@ -57,10 +55,14 @@ declare global {
   interface ItemDetail extends Item {
     /** The story or epic file, relative to the workspace; none while a story has no file yet. */
     file?: string
-    /** That file's markdown, rendered by the panel. */
+    /** That file's markdown, rendered by the panel: the whole file, or (a v6 epic in epics.md) the part from `bodyLine` on. */
     body?: string
-    /** v7: the Plan's sections, after the story. */
-    plan?: { file: string; sections: { title: string; body: string }[] }
+    /** The line of `file` that `body` starts on, 1-based; absent means 1. Body line k is file line `bodyLine + k - 1`. */
+    bodyLine?: number
+    /** v6, when out of sync: the status the story file gives itself (Sprint status's is `status`). */
+    fileStatus?: string
+    /** v7: the Plan's sections, after the story; `line` is the 1-based line of `file` the section's body starts on (body line k = file line `line + k`). */
+    plan?: { file: string; sections: { title: string; body: string; line?: number }[] }
     tasks?: TaskLine[]
     /** v7 */
     risk?: string
@@ -95,6 +97,8 @@ declare global {
     items: Item[]
     /** The ids the Ready tab lists, in order. */
     ready: string[]
+    /** Why Ready could not be read while the rest was (v7: tickets.py refusing next, e.g. for an external store), in the script's words. */
+    readyError?: string
     /** Story statuses in order: the board's columns, the status menu. */
     statuses: StatusDef[]
     epicStatuses: StatusDef[]
@@ -137,6 +141,8 @@ declare module 'orca' {
     }
     /** One Item in full. */
     'bmad.show': { input: { id: string }; output: { item: ItemDetail | null; problem?: BmadProblem; error?: string } }
+    /** Open in editor: opens the item's file (`ItemDetail.file`) in Orca; `not-found` when it has none yet. */
+    'bmad.open': { input: { id: string }; output: ActResult }
     /** Changes a story's or an epic's status, or ticks a Task. */
     'bmad.act': { input: ItemAction; output: ActResult }
     /** Opens the full-screen view in the middle of Orca: the board editor on the workspace's `.bmad-board` file. */

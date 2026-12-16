@@ -2,8 +2,9 @@
 import { flat } from '../../src/model.ts'
 import { ICON } from '../glyphs.ts'
 import { markdown } from '../markdown.ts'
-import { open } from '../actions.ts'
-import { byId, epicFor, items, shortId, shownDetail } from '../data.ts'
+import type { Boxes } from '../markdown.ts'
+import { open, openFile } from '../actions.ts'
+import { act, byId, epicFor, items, refresh, shortId, shownDetail } from '../data.ts'
 import { html } from '../dom.ts'
 import type { Child } from '../dom.ts'
 import { state, t, WIDE } from '../state.ts'
@@ -34,18 +35,24 @@ export function detailView() {
   if (!b) return html`<div>${topbar(html`<span class="here">${shortId(id)}</span>`)}${problemState(answer.problem ?? 'not-found', answer.error, id)}</div>`
   const epic = epicFor(b)
   const stories = b.kind === 'epic' ? items().filter((s) => s.epic === b.id) : []
+  // An epic with no text of its own shows its stories only; a story says it has no file yet.
+  const desc = b.body
+    ? markdown(flat(b.body), openLink, taskBoxes(b, b.file, b.bodyLine ?? 1))
+    : b.file || b.kind === 'story' ? html`<p class="empty-line">${b.file ? m.emptyFile : m.noFileYet}</p>` : null
   const body = [
-    html`<div class="desc">${b.body ? markdown(flat(b.body), openLink) : html`<p class="empty-line">${b.file ? m.emptyFile : m.noFileYet}</p>`}</div>`,
+    desc ? html`<div class="desc">${desc}</div>` : null,
+    // v7: a story still planned has no Plan yet; BMAD writes one when its build starts.
+    b.kind === 'story' && b.status === 'planned' && !b.plan ? html`<p class="empty-line">${m.noPlanYet}</p>` : null,
     ...(b.plan?.sections ?? []).map((s, i) => section(`plan:${i}`, s.title, null, true, () => markdown(flat(s.body), openLink))),
     stories.length ? section('stories', m.stories, stories.length, true, () => stories.map(storyLink)) : null,
     b.retroActions?.length
       ? section('retro', m.retroActions, b.retroActions.length, true, () => html`<ul>${b.retroActions!.map((a) => html`<li>${a.text} <span class="muted">· ${statusLabel(a.status)}</span></li>`)}</ul>`)
       : null
   ]
-  const facts = [['ID', b.id], [m.file, b.file]].filter(([, v]) => v)
+  const facts = [['ID', b.id], [m.file, b.file], [m.planFile, b.plan?.file]].filter(([, v]) => v)
   return html`
     <div>
-      ${topbar(crumbs(b.id, epic))}
+      ${topbar(crumbs(b.id, epic), b.file || b.plan ? editButton(b.id, m.openInEditor) : null)}
       ${WIDE
         ? html`<div class="page">
             <h1>${b.title}</h1>
@@ -61,6 +68,30 @@ export function detailView() {
     </div>
   `
 }
+
+/**
+ * The item's Tasks as tickable boxes, for markdown text read from `file` from line `start` on: only lines the backend listed in
+ * `tasks`, so other checkboxes (review notes, acceptance lists) only show. A refused tick is taken back and the item reloaded.
+ * v7's Plan can pass its own file and section start.
+ */
+export function taskBoxes(b: ItemDetail, file: string | undefined, start: number): Boxes | undefined {
+  const byLine = new Map((b.tasks ?? []).filter((x) => x.file === file).map((x) => [x.line, x]))
+  if (!byLine.size) return undefined
+  const off = state.list?.readOnly
+  return (i) => {
+    const x = byLine.get(start + i)
+    if (!x) return undefined
+    return {
+      done: x.done,
+      disabled: off,
+      toggle: () => void act({ id: b.id, action: 'tick', tick: { file: x.file, line: x.line, text: x.text, done: !x.done } }).then((r) => r || refresh())
+    }
+  }
+}
+
+/** Open in editor: shown only when the item has a file or a Plan (it opens both). */
+const editButton = (id: string, label: string) =>
+  html`<button class="ib" type="button" aria-label=${label} title=${label} data-k="open-file" onClick=${() => openFile(id)} dangerouslySetInnerHTML=${{ __html: ICON.edit }} />`
 
 /** The item's id and where it is read from. */
 const factList = (facts: (string | undefined)[][]) => html`<dl class="facts">${facts.map(([k, v]) => html`<dt>${k}</dt><dd class="num">${v}</dd>`)}</dl>`

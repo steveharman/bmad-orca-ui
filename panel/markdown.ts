@@ -5,15 +5,35 @@ import type { ComponentChildren, VNode } from './vendor/preact.js'
 
 type OnLink = (url: string) => void
 
+/** A checkbox the reader may tick: its state as it will be, and what a click does. */
+export type Box = { done: boolean; toggle: () => void; disabled?: string }
+/** The tickable box on line `line` (0-based, of the text given to markdown()), or undefined for a box that only shows. */
+export type Boxes = (line: number) => Box | undefined
+
 /** A ticked box's mark; a constant drawing, not task text. */
 const TICK = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg>'
 
-/** `onLink(url)` opens a link; only http(s) links become links, the rest stay text. */
-export function markdown(src: string, onLink: OnLink): VNode {
-  return h('div', { class: 'md' }, ...blocks(src, onLink))
+/** `onLink(url)` opens a link; only http(s) links become links, the rest stay text. `boxes` makes some checkboxes tickable. */
+export function markdown(src: string, onLink: OnLink, boxes?: Boxes): VNode {
+  return h('div', { class: 'md' }, ...blocks(src, onLink, boxes))
 }
 
-function blocks(src: string, onLink: OnLink): VNode[] {
+function checkbox(task: string, box: Box | undefined): VNode {
+  const on = box ? box.done : task !== ' '
+  const look = { class: on ? 'md-box on' : 'md-box', dangerouslySetInnerHTML: on ? { __html: TICK } : undefined }
+  if (!box) return h('span', { ...look, 'aria-hidden': 'true' })
+  return h('button', {
+    ...look,
+    type: 'button',
+    role: 'checkbox',
+    'aria-checked': String(on),
+    disabled: Boolean(box.disabled),
+    title: box.disabled ?? '',
+    onClick: (e: Event) => (e.stopPropagation(), box.toggle())
+  })
+}
+
+function blocks(src: string, onLink: OnLink, boxes?: Boxes): VNode[] {
   const out: VNode[] = []
   const lines = src.replace(/\r\n?/g, '\n').split('\n')
   let i = 0
@@ -54,6 +74,7 @@ function blocks(src: string, onLink: OnLink): VNode[] {
       const ordered = Boolean(line.match(item)![1])
       const entries: VNode[] = []
       while (i < lines.length && item.test(lines[i])) {
+        const at = i
         let text = lines[i++].match(item)![2]
         // A wrapped item continues on indented lines.
         while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !item.test(lines[i])) text += ' ' + lines[i++].trim()
@@ -63,7 +84,7 @@ function blocks(src: string, onLink: OnLink): VNode[] {
             ? h(
                 'li',
                 { class: 'md-task' },
-                h('span', { class: task[1] === ' ' ? 'md-box' : 'md-box on', 'aria-hidden': 'true', dangerouslySetInnerHTML: task[1] === ' ' ? undefined : { __html: TICK } }),
+                checkbox(task[1], boxes?.(at)),
                 ...inline(task[2], onLink)
               )
             : h('li', null, ...inline(text, onLink))

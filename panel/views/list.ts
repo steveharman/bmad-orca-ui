@@ -5,7 +5,7 @@ import { open } from '../actions.ts'
 import { epicFor, readySet, search, visible, visibleWithDone, shortId, shownList, epicProgress } from '../data.ts'
 import { glyph, html, memo } from '../dom.ts'
 import type { Child } from '../dom.ts'
-import { clearLabels } from '../labelchip.ts'
+import { clearEpics } from '../epicchip.ts'
 import { render } from '../render.ts'
 import { save, state, t, WIDE } from '../state.ts'
 import { avatar, empty, listSkeleton, problemState, statusGlyph, statusLabel, swatch, moreButton, groupName, groupGlyph, kindGlyph, epicColor, epicBar } from '../ui.ts'
@@ -58,13 +58,13 @@ export function listView() {
     const kept = new Set(visible().items.map((b) => b.id))
     const byId = new Map(visible().items.map((b) => [b.id, b]))
     const list = (answer.ready ?? []).filter((id) => kept.has(id)).map((id) => byId.get(id)!)
-    if (!list.length) return emptyView(visibleWithDone().items.some((b) => ready.has(b.id)), visible().labels.length > 0, clearLabels, () => empty(ICON.layers, m.nothingReady, m.nothingReadyHint))
+    if (!list.length) return emptyView(visibleWithDone().items.some((b) => ready.has(b.id)), visible().chosenEpics.length > 0, clearEpics, () => empty(ICON.layers, m.nothingReady, answer.readyError ?? m.nothingReadyHint))
     return html`<div role="list" aria-label=${m.ready}>${capped('ready', list)}</div>`
   }
   if (state.ui.tab === 'epics') return epicsView()
   const stories = visible().items.filter((b) => b.kind === 'story')
   if (!stories.length)
-    return emptyView(visibleWithDone().items.some((b) => b.kind === 'story'), visible().labels.length > 0, clearLabels, () => empty(ICON.layers, m.noStories, m.noStoriesHint))
+    return emptyView(visibleWithDone().items.some((b) => b.kind === 'story'), visible().chosenEpics.length > 0, clearEpics, () => empty(ICON.layers, m.noStories, m.noStoriesHint))
   return statusGroups(stories)
 }
 
@@ -135,10 +135,14 @@ const Row = memo(({ b, inEpic, status, cursor }: RowProps) => {
   `
 })
 
+/** An epic's Retrospective state as a chip, on its heading in the Epics tab and layout. */
+export const retroBadge = (epic: Item) =>
+  epic.retrospective ? html`<span class="chip" title=${t().retrospective}><span class="t">${t().retrospective}: ${statusLabel(epic.retrospective)}</span></span>` : null
+
 function epicsView() {
   const m = t()
-  const { epics, loose, labels } = visible()
-  if (!epics.length && !loose.length) return emptyView(visibleWithDone().epics.length > 0, labels.length > 0, clearLabels, () => empty(ICON.layers, m.noEpics, m.noEpicsHint))
+  const { epics, loose, chosenEpics } = visible()
+  if (!epics.length && !loose.length) return emptyView(visibleWithDone().epics.length > 0, chosenEpics.length > 0, clearEpics, () => empty(ICON.layers, m.noEpics, m.noEpicsHint))
   const block = (key: string, head: Child, kids: Item[], acts: Child) => {
     const isOpen = Boolean(state.ui.epicsOpen[key])
     const toggle = () => {
@@ -162,6 +166,7 @@ function epicsView() {
           [
             html`<span style=${`color:${epicColor(epic.id)}`} aria-hidden="true" dangerouslySetInnerHTML=${{ __html: ICON.epic }} />`,
             html`<span class="title">${epic.title}</span>`,
+            retroBadge(epic),
             html`<span class="muted num">${total ? `${done}/${total}` : '0'}</span>`,
             total ? epicBar(epic, done, total) : null
           ],

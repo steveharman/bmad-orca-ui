@@ -6,7 +6,8 @@ import { open, openBoard } from './actions.ts'
 import { lookups, readySet, search, visible } from './data.ts'
 import { glyph, html, valueOf } from './dom.ts'
 import { hideDoneBox } from './hidedone.ts'
-import { labelChip } from './labelchip.ts'
+import { epicChip } from './epicchip.ts'
+import { initiativeChip } from './initiative.ts'
 import { Menu } from './menu.ts'
 import { routeOf, save, state, t, WIDE } from './state.ts'
 import type { Route } from './state.ts'
@@ -114,7 +115,8 @@ function Tabs({ hidden }: { hidden: boolean }) {
         </button>`
       )}
       <div class="tab-tools">
-        ${labelChip()}
+        ${initiativeChip()}
+        ${epicChip()}
         ${hideDoneBox()}
       </div>
     </div>

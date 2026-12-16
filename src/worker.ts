@@ -8,6 +8,7 @@ import { dirname, isAbsolute, join, normalize, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { backendFor, versionOf } from './backend'
+import type { Scope } from './backend'
 import { prefsKey, readPrefs } from './model'
 import './protocol'
 import { foldersToWatch, watcher } from './watch'
@@ -45,9 +46,16 @@ async function projectOf(cwd: string): Promise<string> {
 
 /** The Version override of a workspace: the panel keeps it in the plugin's per-workspace preferences, which the worker shares. Read on every request, so a change counts at once. */
 async function choiceOf(orca: OrcaWorkerApi, ws: Workspace): Promise<VersionChoice> {
-  const raw = await orca.storage.get(prefsKey(ws.path)).catch(() => null)
-  return readPrefs(raw).version
+  return (await prefsOf(orca, ws)).version
 }
+
+/** The workspace's preferences as the panel saved them: the worker reads the Version override and the Initiative choice. */
+async function prefsOf(orca: OrcaWorkerApi, ws: Workspace) {
+  return readPrefs(await orca.storage.get(prefsKey(ws.path)).catch(() => null))
+}
+
+/** The part of the project the panel shows: the Initiative picker's choice (v7). */
+const scopeOf = async (orca: OrcaWorkerApi, ws: Workspace): Promise<Scope> => ({ initiative: (await prefsOf(orca, ws)).initiative })
 
 /** A thrown error as a problem: `refused` when it says so (v7's ticket script refusing, in its own words), else `failed`. */
 const failed = (err: unknown) => ({
@@ -127,6 +135,16 @@ function liveRefresh(orca: OrcaWorkerApi) {
       .catch((err) => orca.log(`live refresh: ${(err as Error)?.message ?? err}`)))
 }
 
+/** Each workspace's writes, one at a time: two quick drags must not both edit a file they each read before the other wrote. */
+const writing = new Map<string, Promise<unknown>>()
+function oneAtATime<T>(root: string, write: () => Promise<T>): Promise<T> {
+  const next = (writing.get(root) ?? Promise.resolve()).then(write)
+  const tail = next.catch(() => {})
+  writing.set(root, tail)
+  void tail.then(() => writing.get(root) === tail && writing.delete(root))
+  return next
+}
+
 export default function activate(orca: OrcaWorkerApi): void {
   const follow = liveRefresh(orca)
   // Orca first sends the current context, then each switch; the list also checks, as the config may have moved the folders.
@@ -140,7 +158,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       const choice = await choiceOf(orca, ws)
       const backend = await backendFor(ws.path, choice)
       if (!backend) return { workspace: ws.path, items: [], ready: [], problem: 'no-project' as const }
-      const [data, project] = await Promise.all([backend.list(ws.path), projectOf(ws.path)])
+      const [data, project] = await Promise.all([backend.list(ws.path, await scopeOf(orca, ws)), projectOf(ws.path)])
       // The panel already has this exact answer: say so instead of sending the whole list again.
       const revision = createHash('sha1').update(`${ws.path}\n${backend.version}\n${JSON.stringify(data)}`).digest('hex').slice(0, 16)
       if (input?.since === revision) return { workspace: ws.path, items: [], ready: [], bmad: backend.version, revision, unchanged: true, project }
@@ -165,10 +183,27 @@ export default function activate(orca: OrcaWorkerApi): void {
       const backend = await backendFor(ws.path, await choiceOf(orca, ws))
       if (!backend) return { item: null, problem: 'no-project' as const }
       if (!isValue(id)) return { item: null, problem: 'not-found' as const }
-      const item = await backend.show(ws.path, id)
+      const item = await backend.show(ws.path, id, await scopeOf(orca, ws))
       return item ? plain({ item }) : { item: null, problem: 'not-found' as const }
     } catch (err) {
       return { item: null, ...failed(err) }
+    }
+  })
+
+  orca.panels.handle('bmad.open', async ({ id }): Promise<ActResult> => {
+    const ws = await focused(orca)
+    if (!ws) return noWorkspace
+    try {
+      const backend = await backendFor(ws.path, await choiceOf(orca, ws))
+      if (!backend) return noProject
+      // The item's file, then (v7) its Plan's, so the Plan ends up in front.
+      const item = isValue(id) ? await backend.show(ws.path, id) : null
+      const files = [item?.file, item?.plan?.file].filter((f): f is string => isInside(f))
+      if (!files.length) return { ok: false, problem: 'not-found' }
+      for (const path of files) await orca.host.call('editor.open', { workspaceId: ws.id, path })
+      return { ok: true }
+    } catch (err) {
+      return { ok: false, ...failed(err) }
     }
   })
 
@@ -182,7 +217,8 @@ export default function activate(orca: OrcaWorkerApi): void {
       if (!backend) return noProject
       const readOnly = await backend.readOnly?.(ws.path)
       if (readOnly) return { ok: false, problem: 'read-only', error: readOnly }
-      return plain(await backend.act(ws.path, action))
+      // Every version's writer sits behind this one request: the backend checks the status is its version's and writes.
+      return plain(await oneAtATime(ws.path, () => backend.act(ws.path, action)))
     } catch (err) {
       return { ok: false, ...failed(err) }
     }

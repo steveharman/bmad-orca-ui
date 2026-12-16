@@ -478,3 +478,8 @@ button.pv:hover .down, button.pv:focus-visible .down, button.pv[aria-expanded='t
 @media (prefers-reduced-motion: reduce) {
   footer .spinner { animation-duration: 2.4s; }
 }
+button.md-box { padding: 0; cursor: pointer; background: none; color: inherit; font: inherit; }
+button.md-box.on { background: var(--accent); }
+button.md-box:hover:not(:disabled) { border-color: var(--accent); }
+button.md-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.md-box:disabled { cursor: default; opacity: 0.6; }

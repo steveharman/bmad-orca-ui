@@ -26,7 +26,7 @@ const DEFAULT_UI = () => ({
   epicsOpen: {} as Record<string, boolean>,
   /** The full-screen view's layout, and the filters narrowing it. */
   view: 'board' as 'list' | 'board' | 'epics',
-  filters: {} as { status?: string; assignee?: string; epic?: string; ready?: boolean }
+  filters: {} as { status?: string; ready?: boolean }
 })
 
 type Ui = ReturnType<typeof DEFAULT_UI>
@@ -89,7 +89,7 @@ export function save() {
   }, 300)
 }
 
-/** The plugin's per-workspace preferences: Hide done, the filter and the Version override (which the worker reads too); the Initiative joins them later. */
+/** The plugin's per-workspace preferences: Hide done, the filter, the Version override and the Initiative choice (which the worker reads too). */
 const prefsKey = () => keyOfPrefs(state.ws ?? '')
 
 /** Reads the workspace's preferences; the other view may have changed them since. Returns whether they differ. */

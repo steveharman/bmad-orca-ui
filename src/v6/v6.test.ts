@@ -99,7 +99,36 @@ test('the list declares v6 story statuses in board order, epic statuses, and eac
     'epic-2': { done: 0, total: 3 },
     'epic-3': { done: 0, total: 2 }
   })
-  assert.deepEqual(answer.ready, ['2-2-chat-interface'])
+})
+
+test('Ready: stories ready for dev, then the next backlog story of the earliest unfinished epic', async () => {
+  const answer = await listOf('v6.0')
+  assert.deepEqual(answer.ready, ['2-2-chat-interface', '2-3-llm-integration'])
+})
+
+test('Ready follows Sprint status file order, not story numbers', async () => {
+  const answer = await listOf('v6.0', async (dir) => {
+    const file = join(dir, '_bmad-output/implementation-artifacts/sprint-status.yaml')
+    const text = await readFile(file, 'utf8')
+    // Epic 3 moved above epic 2, and 3-2 made ready for dev.
+    const epic3 = /^  epic-3: backlog\n[\s\S]*?epic-3-retrospective: optional\n/m.exec(text)![0].replace('3-2-reminder-snooze: backlog', '3-2-reminder-snooze: ready-for-dev')
+    await writeFile(file, text.replace(/^  epic-3: backlog\n[\s\S]*?epic-3-retrospective: optional\n/m, '').replace(/^  epic-2: /m, `${epic3}\n  epic-2: `))
+  })
+  assert.deepEqual(answer.ready, ['3-2-reminder-snooze', '2-2-chat-interface', '3-1-watering-reminders'])
+})
+
+test('Ready skips backlog stories of an epic marked done, as create-story does', async () => {
+  const answer = await listOf('v6.0', async (dir) => {
+    const file = join(dir, '_bmad-output/implementation-artifacts/sprint-status.yaml')
+    await writeFile(file, (await readFile(file, 'utf8')).replace('epic-2: contexted', 'epic-2: done'))
+  })
+  assert.deepEqual(answer.ready, ['2-2-chat-interface', '3-1-watering-reminders'])
+})
+
+test('Ready is empty when every epic is done', async () => {
+  const answer = await listOf('v6-all-done')
+  assert.equal(answer.problem, undefined, answer.error ?? '')
+  assert.deepEqual(answer.ready, [])
 })
 
 test('stories the epics list has but Sprint status lacks still appear, in backlog', async () => {

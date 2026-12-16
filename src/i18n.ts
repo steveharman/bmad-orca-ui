@@ -12,6 +12,12 @@ const en = {
   versionAutoHint: 'from the project’s files',
   versionForced: 'chosen for this workspace',
   openBoard: 'Open the full-screen view',
+  initiative: 'Initiative',
+  initiativeActive: 'active in BMAD',
+  initiativeMenu: (v: string) => `Initiative shown: ${v}. Choose another`,
+  initiativeBack: 'Back to BMAD’s active initiative',
+  allInitiatives: 'All',
+  searchInitiatives: 'Find an initiative',
 
   // List
   ready: 'Ready',
@@ -47,6 +53,10 @@ const en = {
   blockedReason: 'Blocked because',
   file: 'File',
   noFileYet: 'This story has no file yet.',
+  noPlanYet: 'No Plan yet: BMAD writes one when the story’s build starts.',
+  planFile: 'Plan',
+  openInEditor: 'Open in editor',
+  fileSays: 'File says',
   emptyFile: 'The file is empty.',
   status_: 'Status',
   statusChanged: 'Status changed.',
@@ -66,10 +76,8 @@ const en = {
   clearFilters: 'Clear filters',
   noFilterMatch: 'No story matches these filters',
   shownCount: (n: number, all: number) => (n === all ? `${all} items` : `${n} of ${all} items`),
-  labels: 'Labels',
-  nLabels: (n: number) => `${n} labels`,
-  noLabel: 'No label',
-  searchLabels: 'Search labels',
+  nEpics: (n: number) => `${n} epics`,
+  searchEpics: 'Search epics',
 
   // Full-screen view
   layout: 'Layout',
@@ -122,7 +130,8 @@ const en = {
     done: 'Done',
     blocked: 'Blocked',
     dropped: 'Dropped',
-    optional: 'Optional'
+    optional: 'Optional',
+    open: 'Open'
   } as Record<string, string>,
   types: { epic: 'Epic', story: 'Story', spike: 'Spike', bug: 'Bug' } as Record<string, string>
 }
@@ -139,6 +148,12 @@ const fr: Messages = {
   versionAutoHint: 'selon les fichiers du projet',
   versionForced: 'choisie pour cet espace de travail',
   openBoard: 'Ouvrir en grand',
+  initiative: 'Initiative',
+  initiativeActive: 'active dans BMAD',
+  initiativeMenu: (v) => `Initiative affichée : ${v}. En choisir une autre`,
+  initiativeBack: 'Revenir à l’initiative active de BMAD',
+  allInitiatives: 'Toutes',
+  searchInitiatives: 'Chercher une initiative',
 
   ready: 'Prêtes',
   epics: 'Epics',
@@ -171,6 +186,10 @@ const fr: Messages = {
   blockedReason: 'Bloquée car',
   file: 'Fichier',
   noFileYet: 'Cette story n’a pas encore de fichier.',
+  noPlanYet: 'Pas encore de Plan : BMAD en écrit un au début du build de la story.',
+  planFile: 'Plan',
+  openInEditor: 'Ouvrir dans l’éditeur',
+  fileSays: 'Le fichier dit',
   emptyFile: 'Le fichier est vide.',
   status_: 'Statut',
   statusChanged: 'Statut changé.',
@@ -189,10 +208,8 @@ const fr: Messages = {
   clearFilters: 'Effacer les filtres',
   noFilterMatch: 'Aucune story ne correspond à ces filtres',
   shownCount: (n, all) => (n === all ? `${all} éléments` : `${n} sur ${all} éléments`),
-  labels: 'Étiquettes',
-  nLabels: (n) => `${n} étiquettes`,
-  noLabel: 'Sans étiquette',
-  searchLabels: 'Rechercher une étiquette',
+  nEpics: (n) => `${n} epics`,
+  searchEpics: 'Rechercher une epic',
 
   layout: 'Disposition',
   listView: 'Liste',
@@ -240,7 +257,8 @@ const fr: Messages = {
     done: 'Terminée',
     blocked: 'Bloquée',
     dropped: 'Abandonnée',
-    optional: 'Facultative'
+    optional: 'Facultative',
+    open: 'Ouverte'
   },
   types: { epic: 'Epic', story: 'Story', spike: 'Spike', bug: 'Bug' }
 }

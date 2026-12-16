@@ -5,7 +5,7 @@ import { isAbsolute, join, relative } from 'node:path'
 import { valueOf } from '../detect'
 import '../protocol'
 import { current, SPEC_AGREES } from './statuses'
-import { frontmatter, readSprintStatus, type SprintStatus } from './yaml'
+import { frontmatter, readSprintStatus, scalar, type SprintStatus } from './yaml'
 
 const read = (path: string) => readFile(path, 'utf8').catch(() => null)
 const list = (dir: string) => readdir(dir, { withFileTypes: true }).catch(() => [])
@@ -53,7 +53,7 @@ export interface Plan {
 }
 
 /** The epics list's files: `epics.md`, else any `*epic*.md`, else the shards in an `*epic*` folder (index.md left out). */
-async function planFiles(root: string, planning: string): Promise<string[]> {
+export async function planFiles(root: string, planning: string): Promise<string[]> {
   const dir = join(root, planning)
   const entries = await list(dir)
   if (entries.some((e) => e.isFile() && e.name === 'epics.md')) return [join(dir, 'epics.md')]
@@ -117,19 +117,28 @@ export interface StoryFile {
   mtime: string
 }
 
-/** A classic story file's status line: `Status: x`, `## Status: x`, a `## Status` heading over the value, or frontmatter. */
-export function storyStatus(text: string): string | undefined {
-  const { data, bodyStart } = frontmatter(text)
-  const lines = text.split(/\r?\n/).slice(bodyStart)
-  for (let i = 0; i < lines.length; i++) {
+/** Where a story file states its status: the value as written and its 0-based line, or undefined when it states none. */
+export function statusAt(text: string): { value: string; line: number } | undefined {
+  const { bodyStart } = frontmatter(text)
+  const lines = text.split(/\r?\n/)
+  for (let i = bodyStart; i < lines.length; i++) {
     const inline = /^(?:##\s*)?Status:\s*(\S+)/i.exec(lines[i])
-    if (inline) return inline[1].replace(/\*+/g, '')
+    if (inline) return { value: inline[1].replace(/\*+/g, ''), line: i }
     if (/^##\s*Status\s*$/i.test(lines[i])) {
-      const next = lines.slice(i + 1).find((l) => l.trim())
-      if (next) return next.replace(/^\s*[-*]?\s*(\*\*Status\*\*:?)?\s*/i, '').replace(/\*+/g, '').trim().split(/\s+/)[0]
+      const at = lines.findIndex((l, j) => j > i && l.trim())
+      if (at >= 0) return { value: lines[at].replace(/^\s*[-*]?\s*(\*\*Status\*\*:?)?\s*/i, '').replace(/\*+/g, '').trim().split(/\s+/)[0], line: at }
     }
   }
-  return data.status
+  for (let i = 1; i < bodyStart - 1; i++) {
+    const m = /^status:\s*(.*)$/.exec(lines[i])
+    if (m) return { value: scalar(m[1]), line: i }
+  }
+  return undefined
+}
+
+/** A classic story file's status line: `Status: x`, `## Status: x`, a `## Status` heading over the value, or frontmatter. */
+export function storyStatus(text: string): string | undefined {
+  return statusAt(text)?.value
 }
 
 /** Every story file in the folders stories live in, by story number: `{key}.md` (classic) or `spec-N-M-*.md` (v6.12). */
