@@ -2,6 +2,7 @@
 // backend and gets one shape back whatever the version: the UI never knows which one answered.
 import './protocol'
 import { detect } from './detect'
+import { v7 } from './v7/backend'
 
 export { detect }
 
@@ -18,7 +19,9 @@ export interface Backend {
 }
 
 /** The backend of each version: v6 lands with bmadui-7e8.3, v7 with bmadui-7e8.10. */
-const BACKENDS: Partial<Record<BmadVersion, Backend>> = {}
+const BACKENDS: Partial<Record<BmadVersion, Backend>> = {
+  v7
+}
 
 /** The version a workspace uses: the override when one is chosen, else what its files say. */
 export async function versionOf(root: string, choice: VersionChoice = 'auto'): Promise<BmadVersion | null> {
