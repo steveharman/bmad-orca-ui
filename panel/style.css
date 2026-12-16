@@ -112,6 +112,9 @@ kbd {
 .tab .num { color: var(--subtle); font-weight: 400; }
 
 main { flex: 1; min-height: 0; position: relative; }
+.ro-note { display: flex; gap: 8px; align-items: flex-start; padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--band); color: var(--subtle); font-size: 12px; }
+.ro-note > svg { flex: none; margin-top: 2px; }
+.ro-note b { color: var(--fg); font-weight: 600; }
 #view { height: 100%; }
 
 footer {

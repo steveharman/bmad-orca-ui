@@ -5,6 +5,7 @@ import { access, constants } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { SKILL_ROOTS } from '../detect'
+import * as parsed from './parse'
 
 /** The script declares a refusal or an error in its own words: the panel shows them. `problem` says which. */
 export class ScriptError extends Error {
@@ -23,6 +24,9 @@ const runnable = (file: string) => access(file, constants.X_OK).then(() => true,
  * additions: the usual install places are looked at too (uv's installer, Homebrew, cargo).
  */
 export async function findUv(): Promise<string | null> {
+  // BMAD_UI_UV names uv's path outright (where it is not looked for, or a path where nothing is, to test without uv).
+  const named = process.env.BMAD_UI_UV
+  if (named !== undefined) return named && (await runnable(named)) ? named : null
   const home = homedir()
   const dirs = [
     ...(process.env.PATH ?? '').split(delimiter).filter(Boolean),
@@ -60,16 +64,42 @@ function errorOf(stderr: string): string {
   return text
 }
 
+const NO_UV = 'uv was not found: BMAD v7’s ticket script runs with uv (https://docs.astral.sh/uv/).'
+const NO_SCRIPT = 'BMAD’s ticket script, _bmad/method/scripts/tickets.py, was not found: run bmad setup in this project.'
+
 /**
- * Runs `tickets.py --project-root <root> <args>` with uv and gives back its JSON answer. The script refusing
+ * Why changes are off in this v7 project, or undefined when they are on: without uv or the ticket script, the plugin
+ * reads the tree itself (ADR 0001) and writes nothing.
+ */
+export async function whyReadOnly(root: string): Promise<string | undefined> {
+  const missing = !(await findUv()) ? NO_UV : !(await findScript(root)) ? NO_SCRIPT : undefined
+  return missing && `${missing} The plugin reads the tickets itself, so changes are off until it is there.`
+}
+
+/** The verbs the plugin can answer itself, read-only, when the script cannot run. */
+async function fallback<T>(root: string, args: string[]): Promise<T> {
+  const [verb, ...rest] = args
+  try {
+    if (verb === 'status') return (await parsed.status(root, rest[0])) as T
+    if (verb === 'next') return (await parsed.next(root, rest[0])) as T
+    if (verb === 'find') return (await parsed.find(root, rest.length > 1 ? rest[0] : undefined, rest[rest.length - 1])) as T
+  } catch (err) {
+    throw err instanceof parsed.TreeError ? new ScriptError(err.message, 'refused') : err
+  }
+  throw new ScriptError((await whyReadOnly(root)) ?? `tickets.py ${verb} cannot run.`, 'failed')
+}
+
+/**
+ * Runs `tickets.py --project-root <root> <args>` with uv and gives back its JSON answer; without uv or the script, the
+ * plugin's own read of the tree answers status, next and find in the same shape. The script refusing
  * (an older layout, an external store, no active initiative: exit 1 or 2 with a JSON error) throws a `refused`
  * ScriptError carrying its message; anything else that goes wrong throws a `failed` one.
  */
 export async function tickets<T>(root: string, args: string[]): Promise<T> {
   const uv = await findUv()
-  if (!uv) throw new ScriptError('uv was not found: BMAD v7’s ticket script runs with uv (https://docs.astral.sh/uv/).', 'failed')
-  const script = await findScript(root)
-  if (!script) throw new ScriptError('BMAD’s ticket script, _bmad/method/scripts/tickets.py, was not found: run bmad setup in this project.', 'failed')
+  const script = uv && (await findScript(root))
+  // Without uv or the script, status, next and find are read by the plugin (ADR 0001); anything else is refused.
+  if (!uv || !script) return fallback<T>(root, args)
   const { stdout, stderr, code } = await new Promise<{ stdout: string; stderr: string; code: number | null }>((done) => {
     execFile(uv, ['run', '--quiet', script, '--project-root', root, ...args], { cwd: root, timeout: 60_000, maxBuffer: 32 * 1024 * 1024 }, (err, stdout, stderr) =>
       done({ stdout, stderr, code: err ? (typeof err.code === 'number' ? err.code : null) : 0 })

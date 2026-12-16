@@ -7,7 +7,7 @@ import { open, openFile } from '../actions.ts'
 import { act, byId, epicFor, items, refresh, shortId, shownDetail } from '../data.ts'
 import { html } from '../dom.ts'
 import type { Child } from '../dom.ts'
-import { state, t, WIDE } from '../state.ts'
+import { state, t, WIDE, writesOff } from '../state.ts'
 import { openLink } from '../toast.ts'
 import { detailSkeleton, problemState, section, statusGlyph, statusLabel, topbar } from '../ui.ts'
 import { properties } from './properties.ts'
@@ -77,7 +77,7 @@ export function detailView() {
 export function taskBoxes(b: ItemDetail, file: string | undefined, start: number): Boxes | undefined {
   const byLine = new Map((b.tasks ?? []).filter((x) => x.file === file).map((x) => [x.line, x]))
   if (!byLine.size) return undefined
-  const off = state.list?.readOnly
+  const off = writesOff()
   return (i) => {
     const x = byLine.get(start + i)
     if (!x) return undefined

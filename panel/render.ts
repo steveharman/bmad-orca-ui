@@ -9,7 +9,7 @@ import { hideDoneBox } from './hidedone.ts'
 import { epicChip } from './epicchip.ts'
 import { initiativeChip } from './initiative.ts'
 import { Menu } from './menu.ts'
-import { routeOf, save, state, t, WIDE } from './state.ts'
+import { routeOf, save, state, t, WIDE, writesOff } from './state.ts'
 import type { Route } from './state.ts'
 import { Toast } from './toast.ts'
 import { VersionBadge } from './version.ts'
@@ -36,6 +36,7 @@ function App() {
   const body = WIDE && route === 'list' ? wideView() : VIEWS[route]()
   return html`
     ${WIDE ? html`<${WideHeader} route=${route} onSearch=${onSearch} onSearchKey=${onSearchKey} />` : html`<${Header} route=${route} />`}
+    <${ReadOnlyNote} />
     <main>
       <div id="view" class=${`scroll${WIDE && route !== 'list' ? ' page-view' : ''}`} style=${{ '--idw': `${lookups().idWidth}ch` }}>${body}</div>
       <div id="toast" aria-live="polite"><${Toast} /></div>
@@ -45,7 +46,13 @@ function App() {
   `
 }
 
-/** The BMAD version in use, beside the workspace's name. */
+/** Says why changes are off (v7 without uv or its ticket script) while every write control is disabled. */
+function ReadOnlyNote() {
+  const why = writesOff()
+  if (!why) return null
+  return html`<div class="ro-note" role="note">${glyph(ICON.wrench)}<div><b>${t().readOnly}</b> ${why}</div></div>`
+}
+
 
 function Header({ route }: { route: Route }) {
   const m = t()

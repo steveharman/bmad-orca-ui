@@ -6,15 +6,15 @@ import { anchorOf, glyph, html } from '../dom.ts'
 import type { Child } from '../dom.ts'
 import { isOpen, openMenu } from '../menu.ts'
 import type { MenuItem, MenuOpts } from '../menu.ts'
-import { state, t } from '../state.ts'
+import { state, t, writesOff } from '../state.ts'
 import { avatar, humanize, kindGlyph, statusLabel, swatch } from '../ui.ts'
 
 /** A property value that opens its menu. */
 export function pv(k: string, items: MenuItem[] | ((anchor: HTMLElement) => MenuItem[]), opts: MenuOpts, ...content: Child[]) {
   const onClick = (e: Event) => openMenu(anchorOf(e), typeof items === 'function' ? items(anchorOf(e)) : items, opts)
-  const off = state.busy || Boolean(state.list?.readOnly)
+  const off = state.busy || Boolean(writesOff())
   return html`
-    <button class="pv" type="button" data-k=${k} aria-haspopup="menu" aria-expanded=${String(isOpen(k))} disabled=${off} title=${state.list?.readOnly ?? ''} onClick=${onClick}>
+    <button class="pv" type="button" data-k=${k} aria-haspopup="menu" aria-expanded=${String(isOpen(k))} disabled=${off} title=${writesOff() ?? ''} onClick=${onClick}>
       ${content}${glyph(ICON.down, 'down')}
     </button>
   `

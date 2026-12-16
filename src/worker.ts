@@ -173,7 +173,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!ws) return { workspace: null, bmad: null, choice: 'auto' as const }
     const choice = await choiceOf(orca, ws)
     const bmad = await versionOf(ws.path, choice).catch(() => null)
-    return { workspace: ws.path, bmad, choice, ...(bmad ? {} : { problem: 'no-project' as const }) }
+    // Why changes are off here (v7 without uv or its ticket script), for the panel to say and to disable every write control.
+    const readOnly = bmad ? await (await backendFor(ws.path, choice))?.readOnly?.(ws.path).catch(() => undefined) : undefined
+    return { workspace: ws.path, bmad, choice, ...(readOnly ? { readOnly } : {}), ...(bmad ? {} : { problem: 'no-project' as const }) }
   })
 
   orca.panels.handle('bmad.show', async ({ id }) => {

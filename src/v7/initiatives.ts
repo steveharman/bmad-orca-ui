@@ -20,7 +20,7 @@ async function titleOf(file: string): Promise<string | undefined> {
 }
 
 /** BMAD's active initiative as configured, the personal config winning (a path relative to the output folder). */
-async function configured(root: string): Promise<string | undefined> {
+export async function configured(root: string): Promise<string | undefined> {
   let value: string | undefined
   for (const file of ['_bmad/config.toml', '_bmad/custom/config.toml', '_bmad/custom/config.user.toml'])
     value = valueOf(await readFile(join(root, file), 'utf8').catch(() => null), 'active_initiative', 'core') || value

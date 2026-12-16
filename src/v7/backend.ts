@@ -8,7 +8,7 @@ import { outputFolder } from '../detect'
 import '../protocol'
 import { epicDetail, storyDetail } from './detail'
 import { ALL, initiativesOf } from './initiatives'
-import { ScriptError, tickets } from './tickets'
+import { ScriptError, tickets, whyReadOnly } from './tickets'
 import { act } from './write'
 
 /**
@@ -185,7 +185,7 @@ export const v7: Backend = {
 
   async list(root, scope) {
     // An external store refuses next but not status: the list still shows, and Ready says why it is empty.
-    const [{ tree: { items }, initiatives }, next] = await Promise.all([
+    const [{ tree: { items }, initiatives }, next, readOnly] = await Promise.all([
       readScope(root, scope),
       readyForScope(root, scope).then(
         (ready) => ({ ready }),
@@ -193,9 +193,10 @@ export const v7: Backend = {
           if (err instanceof ScriptError && err.problem === 'refused') return { ready: [], readyError: err.message }
           throw err
         }
-      )
+      ),
+      whyReadOnly(root)
     ])
-    return { items, ...next, statuses: STATUSES, epicStatuses: EPIC_STATUSES, initiatives }
+    return { items, ...next, statuses: STATUSES, epicStatuses: EPIC_STATUSES, initiatives, ...(readOnly ? { readOnly } : {}) }
   },
 
   async show(root, id, scope) {
@@ -213,5 +214,8 @@ export const v7: Backend = {
     }
   },
 
-  act: (root, action, scope) => act(root, action, scope)
+  act: (root, action, scope) => act(root, action, scope),
+
+  // Without uv or the ticket script the tree is read by the plugin, and nothing is written (ADR 0001).
+  readOnly: whyReadOnly
 }

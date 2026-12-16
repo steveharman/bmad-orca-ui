@@ -76,7 +76,10 @@ export async function loadDetail(id: string) {
 async function refreshVersion() {
   const asked = switches
   const answer = await request('bmad.workspace').catch(() => null)
-  if (answer && asked === switches && answer.workspace === state.ws) state.bmad = answer.bmad
+  if (answer && asked === switches && answer.workspace === state.ws) {
+    state.bmad = answer.bmad
+    state.readOnly = answer.readOnly
+  }
 }
 
 /** Counts workspace switches: a list asked for before the last one belongs to the workspace left. */
@@ -88,6 +91,7 @@ export async function switchWorkspace() {
   const answer = await request('bmad.workspace').catch(() => null)
   if (answer && seq === switches && useWorkspace(answer.workspace)) {
     state.bmad = answer.bmad
+    state.readOnly = answer.readOnly
     render({ top: true })
   }
   refresh()

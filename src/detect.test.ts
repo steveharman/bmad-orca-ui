@@ -123,9 +123,11 @@ async function withStorage(name: string, storage: (dir: string) => Record<string
 test('the Version override in the workspace’s preferences beats detection', async () => {
   const forced = await withStorage('v7', (dir) => ({ [`prefs:${dir}`]: { hideDone: true, epics: [], version: 'v6' } }))
   assert.deepEqual(forced.answer, { workspace: forced.dir, bmad: 'v6', choice: 'v6' })
-  // Even a folder with no project in it reads as the chosen version.
+  // Even a folder with no project in it reads as the chosen version (read-only: v7 without its ticket script).
   const empty = await withStorage('empty', (dir) => ({ [`prefs:${dir}`]: { version: 'v7' } }))
-  assert.deepEqual(empty.answer, { workspace: empty.dir, bmad: 'v7', choice: 'v7' })
+  const { readOnly, ...rest } = empty.answer
+  assert.deepEqual(rest, { workspace: empty.dir, bmad: 'v7', choice: 'v7' })
+  assert.match(readOnly ?? '', /tickets\.py/)
 })
 
 test('Auto, no preference, an unknown value or another workspace’s override all leave detection in charge', async () => {
@@ -139,12 +141,16 @@ test('a changed override is read on the next request, no reload needed', async (
   const dir = await project('v6.12')
   const host = focusOn(dir)
   const worker = await mountWorker(main, { host })
-  assert.equal((await worker.request('bmad.workspace')).bmad, 'v6')
-  // The panel writes the override while the worker runs.
-  host.respond('storage.get', { value: { version: 'v7' } })
-  assert.deepEqual(await worker.request('bmad.workspace'), { workspace: dir, bmad: 'v7', choice: 'v7' })
-  host.respond('storage.get', { value: { version: 'auto' } })
-  assert.equal((await worker.request('bmad.workspace')).bmad, 'v6')
-  await worker.deactivate()
-  await rm(dir, { recursive: true, force: true })
+  try {
+    assert.equal((await worker.request('bmad.workspace')).bmad, 'v6')
+    // The panel writes the override while the worker runs. (v7 here has no ticket script, so it reads as read-only.)
+    host.respond('storage.get', { value: { version: 'v7' } })
+    const { readOnly: _, ...v7 } = await worker.request('bmad.workspace')
+    assert.deepEqual(v7, { workspace: dir, bmad: 'v7', choice: 'v7' })
+    host.respond('storage.get', { value: { version: 'auto' } })
+    assert.equal((await worker.request('bmad.workspace')).bmad, 'v6')
+  } finally {
+    await worker.deactivate()
+    await rm(dir, { recursive: true, force: true })
+  }
 })

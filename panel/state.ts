@@ -41,6 +41,8 @@ export const state = {
   prefs: { ...DEFAULT_PREFS } as Prefs,
   /** The BMAD version the worker reads the workspace as: the Version override, else what detection found. */
   bmad: null as BmadVersion | null,
+  /** Why changes are off in this workspace (v7 without uv or its ticket script), as bmad.workspace says. */
+  readOnly: undefined as string | undefined,
   list: null as ListAnswer | null,
   loadedAt: null as number | null,
   detail: null as Detail | null,
@@ -55,6 +57,9 @@ export const state = {
 
 /** Which view the main area shows. */
 export type Route = 'list' | 'detail'
+
+/** Why every write control is disabled, or undefined when changes are on: the list's word, else the workspace's. */
+export const writesOff = (): string | undefined => state.list?.readOnly ?? state.readOnly
 
 export const routeOf = (): Route => (state.ui.openId ? 'detail' : 'list')
 
@@ -156,6 +161,7 @@ export function useWorkspace(ws: string | null) {
   state.ui = { ...DEFAULT_UI(), ...(saved?.ui ?? {}) }
   state.prefs = { ...DEFAULT_PREFS }
   state.bmad = saved?.list?.bmad ?? null
+  state.readOnly = saved?.list?.readOnly
   state.list = saved?.list ?? null
   state.loadedAt = saved?.loadedAt ?? null
   state.detail = saved?.detail ?? null

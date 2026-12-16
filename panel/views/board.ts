@@ -8,7 +8,7 @@ import { anchorOf, html, memo } from '../dom.ts'
 import { isOpen, openMenu } from '../menu.ts'
 import type { MenuItem } from '../menu.ts'
 import { render } from '../render.ts'
-import { state, t } from '../state.ts'
+import { state, t, writesOff } from '../state.ts'
 import { avatar, columnGlyph, kindGlyph, moreButton, statusLabel, swatch } from '../ui.ts'
 
 /** Cards drawn per column before "Show more"; Done can hold hundreds. */
@@ -51,7 +51,7 @@ function saveOrder(order: string[] | null) {
 }
 
 /** Dropping a story on a column sets the column's status. */
-const moveTo = (id: string, to: string) => act({ id, action: 'status', value: to }, t().statusChanged)
+const moveTo = (id: string, to: string) => !writesOff() && act({ id, action: 'status', value: to }, t().statusChanged)
 
 /** `scope`: the items the search and filters keep. */
 export function boardView(scope: Item[]) {
@@ -143,7 +143,7 @@ const Card = memo(({ b, col, on }: { b: Item; col: string; on: boolean }) => {
       class=${`card${on ? ' on' : ''}${isDoneColumn(col) ? ' closed' : ''}`}
       type="button"
       role="listitem"
-      draggable=${state.list?.readOnly ? 'false' : 'true'}
+      draggable=${writesOff() ? 'false' : 'true'}
       data-row=${b.id}
       onDragStart=${(e: DragEvent) => {
         dragging = { id: b.id, from: col }

@@ -1,0 +1,713 @@
+{
+  "active": {
+    "list": {
+      "items": [
+        {
+          "id": "epic-cart",
+          "kind": "epic",
+          "title": "Shoppers manage their cart",
+          "status": "in-progress",
+          "retrospective": "done"
+        },
+        {
+          "id": "epic-payments",
+          "kind": "epic",
+          "title": "Shoppers pay for their cart",
+          "status": "planned"
+        },
+        {
+          "id": "1.1",
+          "kind": "story",
+          "title": "Shoppers add items to a cart",
+          "status": "done",
+          "epic": "epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "1.2",
+          "kind": "story",
+          "title": "Shoppers change quantities",
+          "status": "in-progress",
+          "epic": "epic-cart",
+          "type": "story",
+          "assignee": "amelia"
+        },
+        {
+          "id": "1.3",
+          "kind": "story",
+          "title": "Pick a cart persistence store",
+          "status": "blocked",
+          "epic": "epic-cart",
+          "type": "spike",
+          "assignee": "winston"
+        },
+        {
+          "id": "1.4",
+          "kind": "story",
+          "title": "Removing the last item leaves a zero total row",
+          "status": "planned",
+          "epic": "epic-cart",
+          "type": "bug"
+        },
+        {
+          "id": "1.5",
+          "kind": "story",
+          "title": "Shoppers save a cart for later",
+          "status": "dropped",
+          "epic": "epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "1.6",
+          "kind": "story",
+          "title": "Shoppers see a cart badge",
+          "status": "planned",
+          "epic": "epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "1.7",
+          "kind": "story",
+          "title": "Shoppers empty the cart in one click",
+          "status": "planned",
+          "epic": "epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "2.1",
+          "kind": "story",
+          "title": "Shoppers pay by card",
+          "status": "planned",
+          "epic": "epic-payments",
+          "type": "story"
+        },
+        {
+          "id": "2.2",
+          "kind": "story",
+          "title": "Shoppers get an emailed receipt",
+          "status": "planned",
+          "epic": "epic-payments",
+          "type": "story"
+        },
+        {
+          "id": "bug-footer-overlaps-on-mobile.md",
+          "kind": "story",
+          "title": "Footer overlaps the pay button on mobile",
+          "status": "in-review",
+          "type": "bug"
+        },
+        {
+          "id": "story-dark-mode.md",
+          "kind": "story",
+          "title": "Shoppers switch to dark mode",
+          "status": "planned",
+          "type": "story"
+        }
+      ],
+      "ready": [
+        "1.7",
+        "story-dark-mode.md"
+      ],
+      "initiatives": [
+        {
+          "id": "initiative-checkout",
+          "title": "Shoppers check out online",
+          "active": true
+        },
+        {
+          "id": "initiative-onboarding",
+          "title": "New shoppers sign up",
+          "active": false
+        }
+      ]
+    },
+    "show": {
+      "1.1": {
+        "id": "1.1",
+        "kind": "story",
+        "title": "Shoppers add items to a cart",
+        "status": "done",
+        "epic": "epic-cart",
+        "type": "story",
+        "risk": "low",
+        "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-add-items-to-a-cart.md",
+        "body": "# Shoppers add items to a cart\n\n## Description\n\nA shopper adds an item and sees it in the cart.\n\n## Requirements\n\n- **E01-REQ-01 — Add item:** WHEN a shopper presses Add, the cart shall list the item.\n\n## Verification\n\nVerify: Add two items; both show with the right total.\n",
+        "bodyLine": 16,
+        "plan": {
+          "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-add-items-to-a-cart-plan.md",
+          "sections": [
+            {
+              "title": "Intent",
+              "line": 22,
+              "body": "**Traces:** E01-REQ-01\n\n**Problem:** Shoppers cannot add items.\n\n**Approach:** Add an Add button that posts to the cart API.\n"
+            },
+            {
+              "title": "Tasks & Acceptance",
+              "line": 32,
+              "body": "**Execution:**\n- [x] `src/cart/add.ts` -- add the add-item handler -- the button needs it\n- [x] `src/cart/add.test.ts` -- unit-test the handler -- covers E01-REQ-01\n\n**Acceptance Criteria:**\n- E01-REQ-01: WHEN a shopper presses Add, the system shall list the item in the cart\n"
+            },
+            {
+              "title": "Implementation Notes",
+              "line": 41,
+              "body": "Used the existing fetch wrapper.\n"
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-add-items-to-a-cart-plan.md",
+            "line": 33,
+            "text": "- [x] `src/cart/add.ts` -- add the add-item handler -- the button needs it",
+            "done": true,
+            "depth": 0
+          },
+          {
+            "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-add-items-to-a-cart-plan.md",
+            "line": 34,
+            "text": "- [x] `src/cart/add.test.ts` -- unit-test the handler -- covers E01-REQ-01",
+            "done": true,
+            "depth": 0
+          }
+        ]
+      },
+      "1.2": {
+        "id": "1.2",
+        "kind": "story",
+        "title": "Shoppers change quantities",
+        "status": "in-progress",
+        "epic": "epic-cart",
+        "type": "story",
+        "assignee": "amelia",
+        "risk": "medium",
+        "body": "A shopper changes a quantity and the total updates.\n\n## Verify\n\nChange a quantity from 1 to 3; the total triples.\n",
+        "plan": {
+          "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-change-quantities-plan.md",
+          "sections": [
+            {
+              "title": "Tasks & Acceptance",
+              "line": 17,
+              "body": "**Execution:**\n- [x] `src/cart/quantity.ts` -- add the quantity stepper -- shoppers change counts\n- [ ] `src/cart/total.ts` -- recompute the total on change -- E01-REQ-02\n- [ ] `src/cart/quantity.test.ts` -- test 0, 1, and 99 -- edge cases\n\n**Acceptance Criteria:**\n- E01-REQ-02: WHEN a shopper changes a quantity, the system shall update the total\n"
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-change-quantities-plan.md",
+            "line": 18,
+            "text": "- [x] `src/cart/quantity.ts` -- add the quantity stepper -- shoppers change counts",
+            "done": true,
+            "depth": 0
+          },
+          {
+            "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-change-quantities-plan.md",
+            "line": 19,
+            "text": "- [ ] `src/cart/total.ts` -- recompute the total on change -- E01-REQ-02",
+            "done": false,
+            "depth": 0
+          },
+          {
+            "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-change-quantities-plan.md",
+            "line": 20,
+            "text": "- [ ] `src/cart/quantity.test.ts` -- test 0, 1, and 99 -- edge cases",
+            "done": false,
+            "depth": 0
+          }
+        ]
+      },
+      "1.3": {
+        "id": "1.3",
+        "kind": "story",
+        "title": "Pick a cart persistence store",
+        "status": "blocked",
+        "epic": "epic-cart",
+        "type": "spike",
+        "assignee": "winston",
+        "risk": "high",
+        "blockedReason": "Waiting on the hosting account from ops",
+        "body": "Decide where an anonymous cart lives between visits.\n\n## Verify\n\nA decision record names the store.\n",
+        "plan": {
+          "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/spike-pick-a-cart-persistence-store-plan.md",
+          "sections": []
+        },
+        "tasks": []
+      },
+      "1.7": {
+        "id": "1.7",
+        "kind": "story",
+        "title": "Shoppers empty the cart in one click",
+        "status": "planned",
+        "epic": "epic-cart",
+        "type": "story",
+        "risk": "low",
+        "body": "A Clear button removes every item at once.\n\n## Verify\n\nAdd three items, press Clear; the cart is empty.\n"
+      },
+      "story-dark-mode.md": {
+        "id": "story-dark-mode.md",
+        "kind": "story",
+        "title": "Shoppers switch to dark mode",
+        "status": "planned",
+        "type": "story",
+        "risk": "low",
+        "file": "_bmad-output/backlog/story-dark-mode.md",
+        "body": "# Shoppers switch to dark mode\n\n## Description\n\nA shopper can switch the site to a dark theme.\n",
+        "bodyLine": 10
+      },
+      "bug-footer-overlaps-on-mobile.md": {
+        "id": "bug-footer-overlaps-on-mobile.md",
+        "kind": "story",
+        "title": "Footer overlaps the pay button on mobile",
+        "status": "in-review",
+        "type": "bug",
+        "risk": "medium",
+        "file": "_bmad-output/backlog/bug-footer-overlaps-on-mobile.md",
+        "body": "# Footer overlaps the pay button on mobile\n",
+        "bodyLine": 11,
+        "plan": {
+          "file": "_bmad-output/backlog/bug-footer-overlaps-on-mobile-plan.md",
+          "sections": [
+            {
+              "title": "Tasks & Acceptance",
+              "line": 10,
+              "body": "**Execution:**\n- [x] `src/layout/footer.css` -- add bottom padding on small screens -- frees the button\n"
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "file": "_bmad-output/backlog/bug-footer-overlaps-on-mobile-plan.md",
+            "line": 11,
+            "text": "- [x] `src/layout/footer.css` -- add bottom padding on small screens -- frees the button",
+            "done": true,
+            "depth": 0
+          }
+        ]
+      },
+      "epic-cart": {
+        "id": "epic-cart",
+        "kind": "epic",
+        "title": "Shoppers manage their cart",
+        "status": "in-progress",
+        "retrospective": "done",
+        "file": "_bmad-output/initiative-checkout/tickets/epic-cart/epic-cart.md",
+        "body": "# Shoppers manage their cart\n\n## Description\n\nA shopper adds, changes, and removes items and the total follows.\n",
+        "bodyLine": 16
+      },
+      "epic-payments": {
+        "id": "epic-payments",
+        "kind": "epic",
+        "title": "Shoppers pay for their cart",
+        "status": "planned",
+        "file": "_bmad-output/initiative-checkout/tickets/epic-payments/epic-payments.md",
+        "body": "# Shoppers pay for their cart\n",
+        "bodyLine": 11
+      }
+    }
+  },
+  "onboarding": {
+    "list": {
+      "items": [
+        {
+          "id": "1",
+          "kind": "story",
+          "title": "Shoppers sign up with email",
+          "status": "planned",
+          "type": "story"
+        },
+        {
+          "id": "bug-footer-overlaps-on-mobile.md",
+          "kind": "story",
+          "title": "Footer overlaps the pay button on mobile",
+          "status": "in-review",
+          "type": "bug"
+        },
+        {
+          "id": "story-dark-mode.md",
+          "kind": "story",
+          "title": "Shoppers switch to dark mode",
+          "status": "planned",
+          "type": "story"
+        }
+      ],
+      "ready": [
+        "1",
+        "story-dark-mode.md"
+      ],
+      "initiatives": [
+        {
+          "id": "initiative-checkout",
+          "title": "Shoppers check out online",
+          "active": true
+        },
+        {
+          "id": "initiative-onboarding",
+          "title": "New shoppers sign up",
+          "active": false
+        }
+      ]
+    },
+    "show": {
+      "1": {
+        "id": "1",
+        "kind": "story",
+        "title": "Shoppers sign up with email",
+        "status": "planned",
+        "type": "story",
+        "risk": "low",
+        "body": "A shopper creates an account with an email address.\n\n## Verify\n\nSign up; the welcome page shows.\n"
+      },
+      "story-dark-mode.md": {
+        "id": "story-dark-mode.md",
+        "kind": "story",
+        "title": "Shoppers switch to dark mode",
+        "status": "planned",
+        "type": "story",
+        "risk": "low",
+        "file": "_bmad-output/backlog/story-dark-mode.md",
+        "body": "# Shoppers switch to dark mode\n\n## Description\n\nA shopper can switch the site to a dark theme.\n",
+        "bodyLine": 10
+      }
+    }
+  },
+  "checkout": {
+    "list": {
+      "items": [
+        {
+          "id": "epic-cart",
+          "kind": "epic",
+          "title": "Shoppers manage their cart",
+          "status": "in-progress",
+          "retrospective": "done"
+        },
+        {
+          "id": "epic-payments",
+          "kind": "epic",
+          "title": "Shoppers pay for their cart",
+          "status": "planned"
+        },
+        {
+          "id": "1.1",
+          "kind": "story",
+          "title": "Shoppers add items to a cart",
+          "status": "done",
+          "epic": "epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "1.2",
+          "kind": "story",
+          "title": "Shoppers change quantities",
+          "status": "in-progress",
+          "epic": "epic-cart",
+          "type": "story",
+          "assignee": "amelia"
+        },
+        {
+          "id": "1.3",
+          "kind": "story",
+          "title": "Pick a cart persistence store",
+          "status": "blocked",
+          "epic": "epic-cart",
+          "type": "spike",
+          "assignee": "winston"
+        },
+        {
+          "id": "1.4",
+          "kind": "story",
+          "title": "Removing the last item leaves a zero total row",
+          "status": "planned",
+          "epic": "epic-cart",
+          "type": "bug"
+        },
+        {
+          "id": "1.5",
+          "kind": "story",
+          "title": "Shoppers save a cart for later",
+          "status": "dropped",
+          "epic": "epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "1.6",
+          "kind": "story",
+          "title": "Shoppers see a cart badge",
+          "status": "planned",
+          "epic": "epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "1.7",
+          "kind": "story",
+          "title": "Shoppers empty the cart in one click",
+          "status": "planned",
+          "epic": "epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "2.1",
+          "kind": "story",
+          "title": "Shoppers pay by card",
+          "status": "planned",
+          "epic": "epic-payments",
+          "type": "story"
+        },
+        {
+          "id": "2.2",
+          "kind": "story",
+          "title": "Shoppers get an emailed receipt",
+          "status": "planned",
+          "epic": "epic-payments",
+          "type": "story"
+        },
+        {
+          "id": "bug-footer-overlaps-on-mobile.md",
+          "kind": "story",
+          "title": "Footer overlaps the pay button on mobile",
+          "status": "in-review",
+          "type": "bug"
+        },
+        {
+          "id": "story-dark-mode.md",
+          "kind": "story",
+          "title": "Shoppers switch to dark mode",
+          "status": "planned",
+          "type": "story"
+        }
+      ],
+      "ready": [
+        "1.7",
+        "story-dark-mode.md"
+      ],
+      "initiatives": [
+        {
+          "id": "initiative-checkout",
+          "title": "Shoppers check out online",
+          "active": true
+        },
+        {
+          "id": "initiative-onboarding",
+          "title": "New shoppers sign up",
+          "active": false
+        }
+      ]
+    },
+    "show": {
+      "2.1": {
+        "id": "2.1",
+        "kind": "story",
+        "title": "Shoppers pay by card",
+        "status": "planned",
+        "epic": "epic-payments",
+        "type": "story",
+        "risk": "high",
+        "body": "A shopper pays with a card and sees a confirmation.\n\n## Verify\n\nPay with a test card; the confirmation shows.\n"
+      }
+    }
+  },
+  "all": {
+    "list": {
+      "items": [
+        {
+          "id": "initiative-checkout/epic-cart",
+          "kind": "epic",
+          "title": "Shoppers manage their cart",
+          "status": "in-progress",
+          "retrospective": "done"
+        },
+        {
+          "id": "initiative-checkout/epic-payments",
+          "kind": "epic",
+          "title": "Shoppers pay for their cart",
+          "status": "planned"
+        },
+        {
+          "id": "initiative-checkout/1.1",
+          "kind": "story",
+          "title": "Shoppers add items to a cart",
+          "status": "done",
+          "epic": "initiative-checkout/epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "initiative-checkout/1.2",
+          "kind": "story",
+          "title": "Shoppers change quantities",
+          "status": "in-progress",
+          "epic": "initiative-checkout/epic-cart",
+          "type": "story",
+          "assignee": "amelia"
+        },
+        {
+          "id": "initiative-checkout/1.3",
+          "kind": "story",
+          "title": "Pick a cart persistence store",
+          "status": "blocked",
+          "epic": "initiative-checkout/epic-cart",
+          "type": "spike",
+          "assignee": "winston"
+        },
+        {
+          "id": "initiative-checkout/1.4",
+          "kind": "story",
+          "title": "Removing the last item leaves a zero total row",
+          "status": "planned",
+          "epic": "initiative-checkout/epic-cart",
+          "type": "bug"
+        },
+        {
+          "id": "initiative-checkout/1.5",
+          "kind": "story",
+          "title": "Shoppers save a cart for later",
+          "status": "dropped",
+          "epic": "initiative-checkout/epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "initiative-checkout/1.6",
+          "kind": "story",
+          "title": "Shoppers see a cart badge",
+          "status": "planned",
+          "epic": "initiative-checkout/epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "initiative-checkout/1.7",
+          "kind": "story",
+          "title": "Shoppers empty the cart in one click",
+          "status": "planned",
+          "epic": "initiative-checkout/epic-cart",
+          "type": "story"
+        },
+        {
+          "id": "initiative-checkout/2.1",
+          "kind": "story",
+          "title": "Shoppers pay by card",
+          "status": "planned",
+          "epic": "initiative-checkout/epic-payments",
+          "type": "story"
+        },
+        {
+          "id": "initiative-checkout/2.2",
+          "kind": "story",
+          "title": "Shoppers get an emailed receipt",
+          "status": "planned",
+          "epic": "initiative-checkout/epic-payments",
+          "type": "story"
+        },
+        {
+          "id": "initiative-onboarding/1",
+          "kind": "story",
+          "title": "Shoppers sign up with email",
+          "status": "planned",
+          "type": "story"
+        },
+        {
+          "id": "bug-footer-overlaps-on-mobile.md",
+          "kind": "story",
+          "title": "Footer overlaps the pay button on mobile",
+          "status": "in-review",
+          "type": "bug"
+        },
+        {
+          "id": "story-dark-mode.md",
+          "kind": "story",
+          "title": "Shoppers switch to dark mode",
+          "status": "planned",
+          "type": "story"
+        }
+      ],
+      "ready": [
+        "initiative-checkout/1.7",
+        "initiative-onboarding/1",
+        "story-dark-mode.md"
+      ],
+      "initiatives": [
+        {
+          "id": "initiative-checkout",
+          "title": "Shoppers check out online",
+          "active": true
+        },
+        {
+          "id": "initiative-onboarding",
+          "title": "New shoppers sign up",
+          "active": false
+        }
+      ]
+    },
+    "show": {
+      "initiative-checkout/1.2": {
+        "id": "initiative-checkout/1.2",
+        "kind": "story",
+        "title": "Shoppers change quantities",
+        "status": "in-progress",
+        "epic": "initiative-checkout/epic-cart",
+        "type": "story",
+        "assignee": "amelia",
+        "risk": "medium",
+        "body": "A shopper changes a quantity and the total updates.\n\n## Verify\n\nChange a quantity from 1 to 3; the total triples.\n",
+        "plan": {
+          "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-change-quantities-plan.md",
+          "sections": [
+            {
+              "title": "Tasks & Acceptance",
+              "line": 17,
+              "body": "**Execution:**\n- [x] `src/cart/quantity.ts` -- add the quantity stepper -- shoppers change counts\n- [ ] `src/cart/total.ts` -- recompute the total on change -- E01-REQ-02\n- [ ] `src/cart/quantity.test.ts` -- test 0, 1, and 99 -- edge cases\n\n**Acceptance Criteria:**\n- E01-REQ-02: WHEN a shopper changes a quantity, the system shall update the total\n"
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-change-quantities-plan.md",
+            "line": 18,
+            "text": "- [x] `src/cart/quantity.ts` -- add the quantity stepper -- shoppers change counts",
+            "done": true,
+            "depth": 0
+          },
+          {
+            "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-change-quantities-plan.md",
+            "line": 19,
+            "text": "- [ ] `src/cart/total.ts` -- recompute the total on change -- E01-REQ-02",
+            "done": false,
+            "depth": 0
+          },
+          {
+            "file": "_bmad-output/initiative-checkout/tickets/epic-cart/tickets/story-shoppers-change-quantities-plan.md",
+            "line": 20,
+            "text": "- [ ] `src/cart/quantity.test.ts` -- test 0, 1, and 99 -- edge cases",
+            "done": false,
+            "depth": 0
+          }
+        ]
+      },
+      "initiative-onboarding/1": {
+        "id": "initiative-onboarding/1",
+        "kind": "story",
+        "title": "Shoppers sign up with email",
+        "status": "planned",
+        "type": "story",
+        "risk": "low",
+        "body": "A shopper creates an account with an email address.\n\n## Verify\n\nSign up; the welcome page shows.\n"
+      },
+      "initiative-checkout/epic-cart": {
+        "id": "initiative-checkout/epic-cart",
+        "kind": "epic",
+        "title": "Shoppers manage their cart",
+        "status": "in-progress",
+        "retrospective": "done",
+        "file": "_bmad-output/initiative-checkout/tickets/epic-cart/epic-cart.md",
+        "body": "# Shoppers manage their cart\n\n## Description\n\nA shopper adds, changes, and removes items and the total follows.\n",
+        "bodyLine": 16
+      },
+      "story-dark-mode.md": {
+        "id": "story-dark-mode.md",
+        "kind": "story",
+        "title": "Shoppers switch to dark mode",
+        "status": "planned",
+        "type": "story",
+        "risk": "low",
+        "file": "_bmad-output/backlog/story-dark-mode.md",
+        "body": "# Shoppers switch to dark mode\n\n## Description\n\nA shopper can switch the site to a dark theme.\n",
+        "bodyLine": 10
+      }
+    }
+  }
+}
