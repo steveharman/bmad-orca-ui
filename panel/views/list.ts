@@ -135,6 +135,10 @@ const Row = memo(({ b, inEpic, status, cursor }: RowProps) => {
   `
 })
 
+/** An epic's Retrospective state as a chip, on its heading in the Epics tab and layout. */
+export const retroBadge = (epic: Item) =>
+  epic.retrospective ? html`<span class="chip" title=${t().retrospective}><span class="t">${t().retrospective}: ${statusLabel(epic.retrospective)}</span></span>` : null
+
 function epicsView() {
   const m = t()
   const { epics, loose, chosenEpics } = visible()
@@ -162,6 +166,7 @@ function epicsView() {
           [
             html`<span style=${`color:${epicColor(epic.id)}`} aria-hidden="true" dangerouslySetInnerHTML=${{ __html: ICON.epic }} />`,
             html`<span class="title">${epic.title}</span>`,
+            retroBadge(epic),
             html`<span class="muted num">${total ? `${done}/${total}` : '0'}</span>`,
             total ? epicBar(epic, done, total) : null
           ],

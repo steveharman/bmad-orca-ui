@@ -14,7 +14,7 @@ import { empty, listSkeleton, problemState, epicColor, groupGlyph, groupName, ep
 import { hideDoneBox } from '../hidedone.ts'
 import { clearEpics, epicChip } from '../epicchip.ts'
 import { boardView } from './board.ts'
-import { capped, emptyView, statusGroups } from './list.ts'
+import { capped, emptyView, retroBadge, statusGroups } from './list.ts'
 
 /** `status`: a native status. The Epic filter lives in the shared preferences, not here. */
 export type Filters = { status?: string; ready?: boolean }
@@ -97,6 +97,7 @@ function epicsWide(scope: Item[]) {
                 <span style=${`color:${epicColor(epic.id)}`} aria-hidden="true" dangerouslySetInnerHTML=${{ __html: ICON.epic }} />
                 <span class="t">${epic.title}</span>
               </button>
+              ${retroBadge(epic)}
               <span class="epic-counts">
                 ${counts.map(([k, n]) => html`<span key=${k} title=${groupName(k)}>${groupGlyph(k)}${n}</span>`)}
               </span>
