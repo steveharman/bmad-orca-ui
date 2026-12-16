@@ -1,4 +1,4 @@
-// A small reader for the YAML v6 writes: sprint-status.yaml and markdown frontmatter. Not a YAML parser: it reads
+// A small reader for the YAML v6 writes: sprint-status.yaml (frontmatter is ../frontmatter.ts's). Not a YAML parser: it reads
 // the flat shapes BMAD writes, line by line, and keeps each value's line number so a later write can change that one
 // line and leave every other byte (comments, blank lines, key order) as it was.
 
@@ -60,17 +60,4 @@ export function readSprintStatus(text: string): SprintStatus {
     }
   })
   return { top, development, actionItems }
-}
-
-/** A markdown file's frontmatter (`---` first line) as flat keys, and the line its body starts on (0-based). */
-export function frontmatter(text: string): { data: Record<string, string>; bodyStart: number } {
-  const lines = text.split(/\r?\n/)
-  if (lines[0]?.trim() !== '---') return { data: {}, bodyStart: 0 }
-  const data: Record<string, string> = {}
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].trim() === '---') return { data, bodyStart: i + 1 }
-    const m = /^\s*$/.test(lines[i]) ? null : KEY.exec(lines[i])
-    if (m) data[scalar(m[1])] = scalar(m[2] ?? '')
-  }
-  return { data: {}, bodyStart: 0 }
 }

@@ -4,7 +4,7 @@ import { join, relative } from 'node:path'
 import type { Backend } from '../backend'
 import '../protocol'
 import { epicSection, retroFileActions, sprintActions, tasksOf } from './detail'
-import { planFiles, readProject, type Reading } from './project'
+import { epicsListFiles, readProject, type Reading } from './project'
 import { readyOf } from './ready'
 import { EPIC_STATUSES, STORY_STATUSES } from './statuses'
 import { setStatus } from './write'
@@ -53,7 +53,7 @@ async function tick(root: string, action: ItemAction): Promise<ActResult> {
 async function epicDetail(root: string, item: Item, { sprint, folders }: Reading): Promise<ItemDetail> {
   const num = item.id.replace(/^epic-/, '')
   const detail: ItemDetail = { ...item }
-  for (const path of await planFiles(root, folders.planning)) {
+  for (const path of await epicsListFiles(root, folders.planning)) {
     const found = epicSection((await readFile(path, 'utf8').catch(() => '')), num)
     if (found && (!detail.body || found.body.length > detail.body.length)) Object.assign(detail, { file: relative(root, path), bodyLine: found.start, body: found.body })
   }

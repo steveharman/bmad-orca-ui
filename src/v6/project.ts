@@ -5,7 +5,8 @@ import { isAbsolute, join, relative } from 'node:path'
 import { valueOf } from '../detect'
 import '../protocol'
 import { current, SPEC_AGREES } from './statuses'
-import { frontmatter, readSprintStatus, scalar, type SprintStatus } from './yaml'
+import { readFrontmatter } from '../frontmatter'
+import { readSprintStatus, scalar, type SprintStatus } from './yaml'
 
 const read = (path: string) => readFile(path, 'utf8').catch(() => null)
 const list = (dir: string) => readdir(dir, { withFileTypes: true }).catch(() => [])
@@ -47,13 +48,13 @@ const STORY_RE = /^#{2,4}\s*Story\s+(\d+)\.(\d+[a-z]?)\s*:?\s*(.*?)\s*#*\s*$/i
 const FENCE = /^\s{0,3}(```|~~~)/
 
 /** Epic and story titles the epics list gives, by number: `1` and `1.2`. */
-export interface Plan {
+export interface EpicsListTitles {
   epics: Map<string, string>
   stories: Map<string, string>
 }
 
 /** The epics list's files: `epics.md`, else any `*epic*.md`, else the shards in an `*epic*` folder (index.md left out). */
-export async function planFiles(root: string, planning: string): Promise<string[]> {
+export async function epicsListFiles(root: string, planning: string): Promise<string[]> {
   const dir = join(root, planning)
   const entries = await list(dir)
   if (entries.some((e) => e.isFile() && e.name === 'epics.md')) return [join(dir, 'epics.md')]
@@ -66,9 +67,9 @@ export async function planFiles(root: string, planning: string): Promise<string[
   return shards.sort()
 }
 
-export async function readPlan(root: string, planning: string): Promise<Plan> {
-  const plan: Plan = { epics: new Map(), stories: new Map() }
-  for (const file of await planFiles(root, planning)) {
+export async function readEpicsList(root: string, planning: string): Promise<EpicsListTitles> {
+  const titles: EpicsListTitles = { epics: new Map(), stories: new Map() }
+  for (const file of await epicsListFiles(root, planning)) {
     let fenced = false
     for (const line of (await read(file))?.split(/\r?\n/) ?? []) {
       if (FENCE.test(line)) fenced = !fenced
@@ -76,14 +77,14 @@ export async function readPlan(root: string, planning: string): Promise<Plan> {
       const story = STORY_RE.exec(line)
       if (story) {
         const id = `${Number(story[1])}.${story[2].replace(/^0+(?=\d)/, '')}`
-        if (!plan.stories.has(id)) plan.stories.set(id, story[3])
+        if (!titles.stories.has(id)) titles.stories.set(id, story[3])
         continue
       }
       const epic = EPIC_RE.exec(line)
-      if (epic && (epic[2] || !plan.epics.has(String(Number(epic[1]))))) plan.epics.set(String(Number(epic[1])), epic[2])
+      if (epic && (epic[2] || !titles.epics.has(String(Number(epic[1]))))) titles.epics.set(String(Number(epic[1])), epic[2])
     }
   }
-  return plan
+  return titles
 }
 
 /** Sprint status key grammar (sprint_plan.py). */
@@ -119,7 +120,7 @@ export interface StoryFile {
 
 /** Where a story file states its status: the value as written and its 0-based line, or undefined when it states none. */
 export function statusAt(text: string): { value: string; line: number } | undefined {
-  const { bodyStart } = frontmatter(text)
+  const { bodyStart } = readFrontmatter(text)
   const lines = text.split(/\r?\n/)
   for (let i = bodyStart; i < lines.length; i++) {
     const inline = /^(?:##\s*)?Status:\s*(\S+)/i.exec(lines[i])
@@ -141,6 +142,9 @@ export function storyStatus(text: string): string | undefined {
   return statusAt(text)?.value
 }
 
+/** A frontmatter value as text; undefined when it is missing or empty. */
+const asText = (v: unknown) => (v === undefined || v === '' ? undefined : String(v))
+
 /** Every story file in the folders stories live in, by story number: `{key}.md` (classic) or `spec-N-M-*.md` (v6.12). */
 async function storyFiles(root: string, dirs: string[]): Promise<Map<string, StoryFile>> {
   const found = new Map<string, StoryFile>()
@@ -157,12 +161,12 @@ async function storyFiles(root: string, dirs: string[]): Promise<Map<string, Sto
       const path = join(root, dir, e.name)
       const [text, info] = await Promise.all([read(path), stat(path).catch(() => null)])
       if (text === null) continue
-      const fm = frontmatter(text).data
+      const fm = readFrontmatter(text).data
       const h1 = /^#\s*Story\s+\d+\.\d+[a-z]?\s*:?\s*(.+?)\s*$/im.exec(text)?.[1]
       found.set(num, {
         file: join(dir, e.name),
-        status: spec ? fm.status : storyStatus(text),
-        title: spec ? fm.title?.replace(/^Story\s+\d+\.\d+[a-z]?\s*:\s*/i, '') : h1,
+        status: spec ? asText(fm.status) : storyStatus(text),
+        title: spec ? asText(fm.title)?.replace(/^Story\s+\d+\.\d+[a-z]?\s*:\s*/i, '') : h1,
         spec: Boolean(spec),
         mtime: info ? info.mtime.toISOString() : ''
       })
@@ -186,7 +190,7 @@ export async function readProject(root: string): Promise<Reading> {
   const folders = await foldersOf(root)
   const sprintText = await read(join(root, folders.implementation, 'sprint-status.yaml'))
   const sprint = sprintText === null ? null : readSprintStatus(sprintText)
-  const plan = await readPlan(root, folders.planning)
+  const titles = await readEpicsList(root, folders.planning)
 
   const epicStatus = new Map<string, string>()
   const retro = new Map<string, string>()
@@ -205,15 +209,15 @@ export async function readProject(root: string): Promise<Reading> {
   const dirs = [...new Set([folders.implementation, storyDir].filter((d) => !d.startsWith('..') && !isAbsolute(d)))]
   const files = await storyFiles(root, dirs)
 
-  const numbers = [...new Set([...plan.stories.keys(), ...sprintStories.keys()])].sort(byNumber)
-  const epicNums = [...new Set([...plan.epics.keys(), ...epicStatus.keys(), ...numbers.map((n) => n.split('.')[0])])].sort((a, b) => Number(a) - Number(b))
+  const numbers = [...new Set([...titles.stories.keys(), ...sprintStories.keys()])].sort(byNumber)
+  const epicNums = [...new Set([...titles.epics.keys(), ...epicStatus.keys(), ...numbers.map((n) => n.split('.')[0])])].sort((a, b) => Number(a) - Number(b))
 
   const fileOf = new Map<string, StoryFile>()
   const stories: Item[] = numbers.map((num) => {
     const s = sprintStories.get(num)
     const f = files.get(num)
     const own = f?.status ? (f.spec ? f.status.trim().toLowerCase() : current(f.status)) : undefined
-    const title = plan.stories.get(num) || f?.title || s?.key || `Story ${num}`
+    const title = titles.stories.get(num) || f?.title || s?.key || `Story ${num}`
     const [e, n, x] = order(num)
     const status = s?.status ?? (own && !f?.spec ? own : 'backlog')
     const outOfSync = Boolean(s && own && (f!.spec ? !(SPEC_AGREES[own] ?? [own]).includes(s.status) : own !== s.status))
@@ -239,7 +243,7 @@ export async function readProject(root: string): Promise<Reading> {
   const epics: Item[] = epicNums.map((n) => ({
     id: `epic-${n}`,
     kind: 'epic' as const,
-    title: plan.epics.get(n) || `Epic ${n}`,
+    title: titles.epics.get(n) || `Epic ${n}`,
     status: epicStatus.get(n) ?? 'backlog',
     retrospective: retro.get(n) ?? 'none'
   }))

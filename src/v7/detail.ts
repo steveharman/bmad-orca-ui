@@ -2,6 +2,7 @@
 // entry), then its Plan's sections and Tasks; an epic's own file. tickets.py `find` says where a story's files are.
 import { readFile, realpath } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
+import { readFrontmatter } from '../frontmatter'
 import '../protocol'
 import { tasksOf } from '../v6/detail'
 import { tickets } from './tickets'
@@ -31,13 +32,12 @@ async function rel(root: string, file: string): Promise<string> {
   return relative(base, file).split(sep).join('/')
 }
 
-/** A markdown file's text and the 1-based line its body starts on, past its frontmatter. */
-export function stripFrontmatter(text: string): { body: string; bodyLine: number } {
+/** A markdown file's body past its frontmatter and the blank lines after it, and the 1-based line it starts on. */
+export function bodyPastFrontmatter(text: string): { body: string; bodyLine: number } {
+  const { bodyStart } = readFrontmatter(text)
+  if (!bodyStart) return { body: text, bodyLine: 1 }
   const lines = text.split(/\r?\n/)
-  if (lines[0]?.trim() !== '---') return { body: text, bodyLine: 1 }
-  const end = lines.findIndex((l, i) => i > 0 && l.trim() === '---')
-  if (end < 0) return { body: text, bodyLine: 1 }
-  let start = end + 1
+  let start = bodyStart
   while (start < lines.length && lines[start].trim() === '') start++
   return { body: lines.slice(start).join('\n'), bodyLine: start + 1 }
 }
@@ -48,7 +48,7 @@ export function stripFrontmatter(text: string): { body: string; bodyLine: number
  * (`<frozen-after-approval …>`) read as blank lines; empty sections are dropped.
  */
 export function planSections(text: string): { title: string; line: number; body: string }[] {
-  const { body, bodyLine } = stripFrontmatter(text)
+  const { body, bodyLine } = bodyPastFrontmatter(text)
   const out: { title: string; line: number; lines: string[] }[] = []
   let current: { title: string; line: number; lines: string[] } = { title: 'Plan', line: bodyLine - 1, lines: [] }
   let fenced = false
@@ -92,7 +92,7 @@ export async function storyDetail(root: string, ref: string, dir?: string): Prom
   const out: Partial<ItemDetail> = {}
   const story = found.story_file ? await read(found.story_file) : undefined
   if (found.story_file && story !== undefined) {
-    const { body, bodyLine } = stripFrontmatter(story)
+    const { body, bodyLine } = bodyPastFrontmatter(story)
     Object.assign(out, { file: await rel(root, found.story_file), body, ...(bodyLine > 1 ? { bodyLine } : {}) })
   } else {
     const body = entryText(found)
@@ -112,6 +112,6 @@ export async function epicDetail(root: string, container: string, folder: string
   const path = join(container, folder, `${folder}.md`)
   const text = await read(path)
   if (text === undefined) return {}
-  const { body, bodyLine } = stripFrontmatter(text)
+  const { body, bodyLine } = bodyPastFrontmatter(text)
   return { file: await rel(root, path), ...(body.trim() ? { body } : {}), ...(bodyLine > 1 ? { bodyLine } : {}) }
 }

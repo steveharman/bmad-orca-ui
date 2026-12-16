@@ -6,6 +6,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { outputFolder, valueOf } from '../detect'
+import { readFrontmatter } from '../frontmatter'
 import { configured } from './initiatives'
 
 // ---------------------------------------------------------------- TOML (the subset tickets.toml and configs use)
@@ -177,82 +178,7 @@ export function toml(text: string): Table {
   }
 }
 
-// ---------------------------------------------------------------- frontmatter (frontmatter.py's typed load, the subset BMAD writes)
-
 type Front = Record<string, unknown>
-
-const FENCE = /^---[ \t]*(?:\r?\n|$)/m
-
-/** A YAML scalar as frontmatter.py's typed loader reads it: true/false, whole numbers and null typed, the rest text. */
-function yamlScalar(raw: string): unknown {
-  const v = raw.trim()
-  if (v.startsWith('"')) {
-    const m = /^"((?:\\.|[^"\\])*)"/.exec(v)
-    if (m) return JSON.parse(`"${m[1].replace(/\\'/g, "'")}"`)
-  }
-  if (v.startsWith("'")) {
-    const m = /^'((?:''|[^'])*)'/.exec(v)
-    if (m) return m[1].replace(/''/g, "'")
-  }
-  const plain = v.replace(/(^|\s+)#.*$/, '').trim()
-  if (plain.startsWith('[')) return flowList(plain)
-  if (plain === '' || plain === '~' || /^(null|Null|NULL)$/.test(plain)) return ''
-  if (plain === 'true' || plain === 'false') return plain === 'true'
-  if (/^-?(?:0|[1-9][0-9]*)$/.test(plain)) return Number(plain)
-  return plain
-}
-
-/** `[a, "b", 1]` as a list. */
-function flowList(raw: string): unknown[] {
-  const inner = raw.slice(1, raw.lastIndexOf(']'))
-  const items: string[] = []
-  let cur = ''
-  let quote = ''
-  for (const c of inner) {
-    if (quote) {
-      cur += c
-      if (c === quote) quote = ''
-    } else if (c === '"' || c === "'") (quote = c), (cur += c)
-    else if (c === ',') items.push(cur), (cur = '')
-    else cur += c
-  }
-  if (cur.trim()) items.push(cur)
-  return items.map((x) => x.trim()).filter(Boolean).map(yamlScalar)
-}
-
-/** The text and body of a markdown file's frontmatter, as frontmatter.py `split` finds them; null without one. */
-function split(text: string): { block: string; body: string } | null {
-  const t = text.replace(/^\uFEFF/, '')
-  const open = FENCE.exec(t)
-  if (!open || open.index !== 0) return null
-  const rest = t.slice(open[0].length)
-  const close = FENCE.exec(rest)
-  if (!close) return null
-  return { block: rest.slice(0, close.index), body: rest.slice(close.index + close[0].length) }
-}
-
-/** A file's frontmatter, typed; `{}` when it has none. Keys at the top level; a block list under a key reads as a list. */
-export function front(text: string): Front {
-  const parts = split(text)
-  if (!parts) return {}
-  const out: Front = {}
-  let last: string | null = null
-  for (const line of parts.block.split(/\r?\n/)) {
-    if (!line.trim() || /^\s*#/.test(line)) continue
-    const item = /^\s*-\s+(.*)$/.exec(line)
-    if (item && last !== null) {
-      const list = Array.isArray(out[last]) ? (out[last] as unknown[]) : (out[last] = [])
-      list.push(yamlScalar(item[1]))
-      continue
-    }
-    if (/^\s/.test(line)) continue
-    const m = /^([^\s:#][^:]*?|"[^"]*"|'[^']*'):(?:\s+(.*))?$/.exec(line)
-    if (!m) continue
-    last = String(yamlScalar(m[1]))
-    out[last] = yamlScalar(m[2] ?? '')
-  }
-  return out
-}
 
 // ---------------------------------------------------------------- the tree (tickets.py load_tree and friends)
 
@@ -346,7 +272,7 @@ const tables = (t: Table, kind: string) => (Array.isArray(t[kind]) ? (t[kind] as
 
 /** A container's own file: its type, status and `after`. */
 async function container(folder: string) {
-  const fm = front(await readText(join(folder, `${basename(folder)}.md`)).catch(() => ''))
+  const fm = readFrontmatter(await readText(join(folder, `${basename(folder)}.md`)).catch(() => '')).data
   return { type: str(fm.type), status: str(fm.status), raw_after: Array.isArray(fm.after) ? fm.after : [] }
 }
 
@@ -389,7 +315,7 @@ async function loadFolder(folder: string): Promise<Omit<Ticket, 'key' | 'after' 
   for (const name of (await names(dir)).filter((n) => n.endsWith('.md'))) {
     const text = await readText(join(dir, name)).catch(() => null)
     if (text === null) continue
-    const fm = front(text)
+    const fm = readFrontmatter(text).data
     if (!LEAF_TYPES.includes(str(fm.type))) {
       if ('ticket' in fm) plans.push([name, fm])
       continue
@@ -444,7 +370,7 @@ async function loadFolder(folder: string): Promise<Omit<Ticket, 'key' | 'after' 
 
 /** The `Unknown:` lines of a leaf file's body. */
 function unknownOf(text: string): string {
-  const body = (split(text)?.body ?? text).replace(/<!--[\s\S]*?-->/g, '')
+  const body = readFrontmatter(text).body.replace(/<!--[\s\S]*?-->/g, '')
   return [...body.matchAll(/^[ \t]*(?:[-*][ \t]+)?Unknown:[ \t]*(\S.*)$/gm)].map((m) => m[1].trim()).join('; ')
 }
 
@@ -704,7 +630,7 @@ async function planPath(t: Ticket, tree: Tree): Promise<string> {
 async function held(plan: string, id: Id | null): Promise<boolean> {
   const text = await readText(plan).catch(() => null)
   if (text === null) return false
-  return idOf(front(text).ticket) !== id
+  return idOf(readFrontmatter(text).data.ticket) !== id
 }
 
 /** `tickets.py find [dir] <ref>` read by the plugin: the entry's text and where the story file and Plan are. */

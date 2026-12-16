@@ -175,7 +175,7 @@ test('Open in editor finds the item in the initiative the picker shows, not only
   await withProject(async (worker, host, dir) => {
     await writeFile(join(dir, '_bmad/custom/config.user.toml'), '[core]\nactive_initiative = "initiative-onboarding"\n')
     assert.deepEqual(await worker.request('bmad.open', { id: '1.1' }), { ok: true })
-    assert.deepEqual(host.callsOf('editor.open').map((c) => c.path), [
+    assert.deepEqual(host.callsOf('editor.open').map((c) => (c as { path: string }).path), [
       `${CART}/tickets/story-shoppers-add-items-to-a-cart.md`,
       `${CART}/tickets/story-shoppers-add-items-to-a-cart-plan.md`
     ])
@@ -183,6 +183,6 @@ test('Open in editor finds the item in the initiative the picker shows, not only
   // On All, ids carry their initiative.
   await withProject(async (worker, host) => {
     assert.deepEqual(await worker.request('bmad.open', { id: 'initiative-checkout/epic-cart' }), { ok: true })
-    assert.deepEqual(host.callsOf('editor.open').map((c) => c.path), [`${CART}/epic-cart.md`])
+    assert.deepEqual(host.callsOf('editor.open').map((c) => (c as { path: string }).path), [`${CART}/epic-cart.md`])
   }, { initiative: 'all' })
 })
