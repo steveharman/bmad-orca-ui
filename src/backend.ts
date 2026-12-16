@@ -18,20 +18,22 @@ export interface Backend {
   show(root: string, id: string, scope?: Scope): Promise<ItemDetail | null>
   /** Validated for shape by the worker; the backend checks the status belongs to its version and the tick still matches. `scope` resolves v7's ids. */
   act(root: string, action: ItemAction, scope?: Scope): Promise<ActResult>
+  /** The folders, relative to `root`, the project's files live in (as configured; they may not exist): live refresh watches them. */
+  watchedFolders(root: string): Promise<string[]>
   /** Set when this workspace's writes are off, saying why (v7 without uv or the ticket script). */
   readOnly?(root: string): Promise<string | undefined>
 }
 
-/** The backend of each version: v6 lands with bmadui-7e8.3, v7 with bmadui-7e8.10. */
-const BACKENDS: Partial<Record<BmadVersion, Backend>> = { v6, v7 }
+/** The backend of each version. */
+const BACKENDS: Record<BmadVersion, Backend> = { v6, v7 }
 
 /** The version a workspace uses: the override when one is chosen, else what its files say. */
 export async function versionOf(root: string, choice: VersionChoice = 'auto'): Promise<BmadVersion | null> {
   return choice === 'auto' ? detect(root) : choice
 }
 
-/** The backend for a workspace, or null when it has no BMAD project or its version has no backend yet. */
+/** The backend for a workspace, or null when it has no BMAD project. */
 export async function backendFor(root: string, choice: VersionChoice = 'auto'): Promise<Backend | null> {
   const version = await versionOf(root, choice)
-  return version ? (BACKENDS[version] ?? null) : null
+  return version ? BACKENDS[version] : null
 }

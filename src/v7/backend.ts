@@ -199,6 +199,8 @@ export const v7: Backend = {
     return { items, ...next, statuses: STATUSES, epicStatuses: EPIC_STATUSES, initiatives, ...(readOnly ? { readOnly } : {}) }
   },
 
+  watchedFolders: async (root) => [await outputFolder(root)],
+
   async show(root, id, scope) {
     const { items, rows, origins } = (await readScope(root, scope)).tree
     const item = items.find((b) => b.id === id)

@@ -4,7 +4,7 @@ import { join, relative } from 'node:path'
 import type { Backend } from '../backend'
 import '../protocol'
 import { epicSection, retroFileActions, sprintActions, tasksOf } from './detail'
-import { epicsListFiles, readProject, type Reading } from './project'
+import { epicsListFiles, foldersOf, readProject, type Reading } from './project'
 import { readyOf } from './ready'
 import { EPIC_STATUSES, STORY_STATUSES } from './statuses'
 import { setStatus } from './write'
@@ -12,6 +12,11 @@ import { tickLine } from '../tick'
 
 export const v6: Backend = {
   version: 'v6',
+
+  async watchedFolders(root) {
+    const { planning, implementation } = await foldersOf(root)
+    return [planning, implementation]
+  },
 
   async list(root) {
     const { items, progress, sprint } = await readProject(root)

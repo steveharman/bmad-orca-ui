@@ -1,6 +1,7 @@
 // Ticks a checkbox line: the one write that touches a single byte of a file. Shared by v6 (story Tasks) and v7 (Plan Tasks).
-import { readFile, realpath, writeFile } from 'node:fs/promises'
-import { join, relative, isAbsolute } from 'node:path'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { insideWorkspace } from './inside'
 import './protocol'
 
 type Tick = NonNullable<ItemAction['tick']>
@@ -21,11 +22,10 @@ const refuse = (error: string): ActResult => ({ ok: false, problem: 'failed', er
  */
 export async function tickLine(root: string, tick: Tick, isTask: (text: string, line: number) => boolean = () => true): Promise<ActResult> {
   const path = join(root, tick.file)
-  const base = await realpath(root)
-  const real = await realpath(path).catch(() => null)
-  if (!real) return refuse(`${tick.file} is missing.`)
-  const rel = relative(base, real)
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return refuse(`${tick.file} is outside the workspace.`)
+  const at = await insideWorkspace(root, path)
+  if (at === 'missing') return refuse(`${tick.file} is missing.`)
+  if (at === 'outside') return refuse(`${tick.file} is outside the workspace.`)
+  const { real } = at
   const text = await readFile(real, 'utf8')
   const lines = text.split('\n')
   const raw = lines[tick.line - 1]

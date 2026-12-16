@@ -4,9 +4,7 @@ import { watch } from 'node:fs'
 import type { FSWatcher } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
-import { outputFolder } from './detect'
-import './protocol'
-import { foldersOf } from './v6/project'
+import type { Backend } from './backend'
 
 /** Quiet time after the last write before reloading; a steady stream of writes still reloads every MAX_WAIT. */
 const QUIET = 300
@@ -14,13 +12,9 @@ const MAX_WAIT = 1500
 
 const isDir = (path: string) => stat(path).then((s) => s.isDirectory(), () => false)
 
-/** The folders a version's project lives in, relative to `root`: its config (`_bmad`) and its output folders. Only those that exist, none inside another. */
-export async function foldersToWatch(root: string, version: BmadVersion | null): Promise<string[]> {
-  const wanted = ['_bmad']
-  if (version === 'v6') {
-    const { planning, implementation } = await foldersOf(root)
-    wanted.push(planning, implementation)
-  } else if (version === 'v7') wanted.push(await outputFolder(root))
+/** The folders a project lives in, relative to `root`: its config (`_bmad`) and its backend's folders. Only those that exist, none inside another. */
+export async function foldersToWatch(root: string, backend: Backend | null): Promise<string[]> {
+  const wanted = ['_bmad', ...((await backend?.watchedFolders(root)) ?? [])]
   // A configured folder outside the workspace is not watched: the worker reads only inside it.
   const inside = wanted.filter((f) => f && !isAbsolute(f) && !relative(root, join(root, f)).startsWith('..'))
   const existing = (await Promise.all(inside.map(async (f) => ((await isDir(join(root, f))) ? f : null)))).filter((f): f is string => f !== null)

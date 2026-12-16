@@ -1,7 +1,8 @@
 // v7's writes (ADR 0001): a story's status through tickets.py mark, which creates its Plan when it has none; an
 // epic's status line in the epic's own file, which the script has no verb for; a Plan's Task ticked in place.
-import { readFile, realpath, writeFile } from 'node:fs/promises'
-import { isAbsolute, join, relative } from 'node:path'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { insideWorkspace } from '../inside'
 import type { Scope } from '../backend'
 import '../protocol'
 import { EPIC_STATUSES, readScope, STATUSES, type Origin } from './backend'
@@ -60,10 +61,10 @@ async function epicStatus(root: string, action: ItemAction, scope?: Scope): Prom
   if (!epicSettable(value)) return refuse(`“${value}” is not a status v7 can set on an epic: in-progress, done or dropped.`)
   const { item, origin } = await locate(root, action.id, scope)
   if (item?.kind !== 'epic' || !origin) return { ok: false, problem: 'not-found' }
-  const file = await realpath(join(origin.container, origin.ref, `${origin.ref}.md`)).catch(() => null)
-  if (!file) return refuse(`${origin.ref} has no epic file to hold its status.`)
-  const rel = relative(await realpath(root), file)
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return refuse(`${origin.ref}.md is outside the workspace.`)
+  const at = await insideWorkspace(root, join(origin.container, origin.ref, `${origin.ref}.md`))
+  if (at === 'missing') return refuse(`${origin.ref} has no epic file to hold its status.`)
+  if (at === 'outside') return refuse(`${origin.ref}.md is outside the workspace.`)
+  const { real: file, rel } = at
   const text = await readFile(file, 'utf8')
   const next = withStatus(text, value)
   if (next === null) return refuse(`${rel} has no frontmatter to hold its status.`)

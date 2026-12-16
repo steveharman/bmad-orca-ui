@@ -1,8 +1,9 @@
 // v6 status writes, done the way BMAD's own workflows do them: a story's status goes to Sprint status
 // (sprint-status.yaml) and to the story's own file; an epic's to Sprint status. Each file changes on its one status
 // line (plus Sprint status's last_updated stamp when the file has one): comments, order and formatting stay.
-import { readFile, realpath, writeFile } from 'node:fs/promises'
-import { join, relative, isAbsolute } from 'node:path'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { insideWorkspace } from '../inside'
 import '../protocol'
 import { readProject, statusAt } from './project'
 import { EPIC_STATUSES, SPEC_AGREES, STORY_STATUSES } from './statuses'
@@ -13,14 +14,8 @@ const refuse = (error: string): ActResult => ({ ok: false, problem: 'failed', er
 /** The spec status a v6.12 spec file takes when Sprint status moves to a status it does not agree with. */
 const TO_SPEC: Record<string, string> = { backlog: 'draft', 'ready-for-dev': 'ready-for-dev', 'in-progress': 'in-progress', review: 'in-review', done: 'done' }
 
-/** True when `path` (which may not exist yet) is inside the workspace once links are followed. */
-async function inside(root: string, path: string): Promise<boolean> {
-  const base = await realpath(root)
-  const real = await realpath(path).catch(() => null)
-  if (real === null) return false
-  const rel = relative(base, real)
-  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
-}
+/** True when `path` exists inside the workspace once links are followed. */
+const inside = async (root: string, path: string) => typeof (await insideWorkspace(root, path)) !== 'string'
 
 /** Lines split on `\n` with each line's `\r` kept apart, so a CRLF file is written back as CRLF. */
 const split = (text: string) => text.split('\n')

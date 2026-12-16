@@ -128,8 +128,8 @@ function liveRefresh(orca: OrcaWorkerApi) {
         const ws = await focused(orca)
         if (stopped) return
         if (!ws) return watch.follow(null, [])
-        const version = await versionOf(ws.path, await choiceOf(orca, ws)).catch(() => null)
-        const folders = await foldersToWatch(ws.path, version)
+        const backend = await backendFor(ws.path, await choiceOf(orca, ws)).catch(() => null)
+        const folders = await foldersToWatch(ws.path, backend)
         if (!stopped) watch.follow(ws.path, folders)
       })
       .catch((err) => orca.log(`live refresh: ${(err as Error)?.message ?? err}`)))
