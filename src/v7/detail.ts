@@ -44,12 +44,13 @@ export function stripFrontmatter(text: string): { body: string; bodyLine: number
 
 /**
  * A Plan's sections, one per `##` heading (the text before the first, if any, as "Plan"), each with the 1-based
- * line of its heading. Wrapper tag lines are left out and empty sections dropped.
+ * line of the file its body starts on (body line k = file line `line + k`, so ticks map back). Wrapper tag lines
+ * (`<frozen-after-approval …>`) read as blank lines; empty sections are dropped.
  */
 export function planSections(text: string): { title: string; line: number; body: string }[] {
   const { body, bodyLine } = stripFrontmatter(text)
   const out: { title: string; line: number; lines: string[] }[] = []
-  let current: { title: string; line: number; lines: string[] } = { title: 'Plan', line: bodyLine, lines: [] }
+  let current: { title: string; line: number; lines: string[] } = { title: 'Plan', line: bodyLine - 1, lines: [] }
   let fenced = false
   body.split('\n').forEach((line, k) => {
     if (FENCE.test(line)) fenced = !fenced
@@ -57,11 +58,14 @@ export function planSections(text: string): { title: string; line: number; body:
     if (h) {
       out.push(current)
       current = { title: h[1], line: bodyLine + k, lines: [] }
-    } else if (fenced || !TAG_LINE.test(line)) current.lines.push(line)
+    } else current.lines.push(!fenced && TAG_LINE.test(line) ? '' : line)
   })
   out.push(current)
   return out
-    .map((s) => ({ title: s.title, line: s.line, body: s.lines.join('\n').trim() }))
+    .map((s) => {
+      const lead = s.lines.findIndex((l) => l.trim())
+      return { title: s.title, line: s.line + 1 + lead, body: s.lines.slice(lead).join('\n').trimEnd() }
+    })
     .filter((s) => s.body)
     .map((s) => ({ ...s, body: `${s.body}\n` }))
 }

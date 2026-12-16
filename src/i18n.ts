@@ -12,6 +12,12 @@ const en = {
   versionAutoHint: 'from the project’s files',
   versionForced: 'chosen for this workspace',
   openBoard: 'Open the full-screen view',
+  initiative: 'Initiative',
+  initiativeActive: 'active in BMAD',
+  initiativeMenu: (v: string) => `Initiative shown: ${v}. Choose another`,
+  initiativeBack: 'Back to BMAD’s active initiative',
+  allInitiatives: 'All',
+  searchInitiatives: 'Find an initiative',
 
   // List
   ready: 'Ready',
@@ -142,6 +148,12 @@ const fr: Messages = {
   versionAutoHint: 'selon les fichiers du projet',
   versionForced: 'choisie pour cet espace de travail',
   openBoard: 'Ouvrir en grand',
+  initiative: 'Initiative',
+  initiativeActive: 'active dans BMAD',
+  initiativeMenu: (v) => `Initiative affichée : ${v}. En choisir une autre`,
+  initiativeBack: 'Revenir à l’initiative active de BMAD',
+  allInitiatives: 'Toutes',
+  searchInitiatives: 'Chercher une initiative',
 
   ready: 'Prêtes',
   epics: 'Epics',

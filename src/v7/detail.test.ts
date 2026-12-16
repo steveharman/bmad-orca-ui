@@ -5,6 +5,7 @@ import { test as nodeTest } from 'node:test'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { JsonValue } from 'orca'
 import { assert, mockHost, mountWorker } from 'orca/testing'
 import { findUv } from './tickets'
 import * as main from '../worker'
@@ -15,8 +16,9 @@ const uv = await findUv()
 const NO_UV = 'uv is not installed: these tests run BMAD’s real tickets.py with uv (https://docs.astral.sh/uv/)'
 const test = (name: string, fn: () => Promise<void>) => nodeTest(name, { skip: uv ? false : NO_UV }, fn)
 
-const focusOn = (path: string) =>
+const focusOn = (path: string, prefs?: Record<string, JsonValue>) =>
   mockHost({
+    storage: prefs ? { [`prefs:${path}`]: prefs } : {},
     results: {
       'workspace.readContext': { branch: 'main', displayName: 'w', terminals: [], workspaceId: `r::${path}` },
       'workspace.list': { workspaces: [{ id: `r::${path}`, kind: 'worktree', name: 'w', path, branch: 'main', hostId: null }], truncated: false },
@@ -27,10 +29,10 @@ const focusOn = (path: string) =>
 type Worker = Awaited<ReturnType<typeof mountWorker>>
 
 /** Runs `use` against a worker focused on a fresh copy of the v7 fixture. */
-async function withProject<T>(use: (worker: Worker, host: ReturnType<typeof mockHost>, dir: string) => Promise<T>) {
+async function withProject<T>(use: (worker: Worker, host: ReturnType<typeof mockHost>, dir: string) => Promise<T>, prefs?: Record<string, JsonValue>) {
   const dir = await mkdtemp(join(tmpdir(), 'bmad-ui-v7-'))
   await cp(join(FIXTURES, 'v7'), dir, { recursive: true })
-  const host = focusOn(dir)
+  const host = focusOn(dir, prefs)
   const worker = await mountWorker(main, { host })
   try {
     return await use(worker, host, dir)
@@ -62,7 +64,7 @@ test('an in-progress story with no story file shows its tickets.toml entry, then
       sections: [
         {
           title: 'Tasks & Acceptance',
-          line: 15,
+          line: 17,
           body:
             '**Execution:**\n' +
             '- [x] `src/cart/quantity.ts` -- add the quantity stepper -- shoppers change counts\n' +
@@ -91,7 +93,7 @@ test('a pulled story shows its story file past the frontmatter, and its Plan’s
     assert.match(s.body ?? '', /^# Shoppers add items to a cart\n\n## Description\n/)
     assert.deepEqual(
       s.plan?.sections.map((x) => [x.title, x.line]),
-      [['Intent', 20], ['Tasks & Acceptance', 30], ['Implementation Notes', 39]]
+      [['Intent', 22], ['Tasks & Acceptance', 32], ['Implementation Notes', 41]]
     )
     assert.ok(!s.plan?.sections[0].body.includes('frozen-after-approval'))
     assert.deepEqual(s.tasks?.map((x) => [x.line, x.done]), [[33, true], [34, true]])
@@ -151,4 +153,19 @@ test('an epic shows its own file and whether its retrospective exists', async ()
     assert.deepEqual(await worker.request('bmad.open', { id: 'epic-cart' }), { ok: true })
     assert.deepEqual(host.callsOf('editor.open'), [{ workspaceId: `r::${dir}`, path: `${CART}/epic-cart.md` }])
   })
+})
+
+test('with the Initiative picker on All or another initiative, details and Plans come from that initiative', async () => {
+  await withProject(async (worker) => {
+    const s = await show(worker, 'initiative-checkout/1.2')
+    assert.equal(s.plan?.file, `${CART}/tickets/story-shoppers-change-quantities-plan.md`)
+    assert.equal(s.tasks?.length, 3)
+    const e = await show(worker, 'initiative-checkout/epic-cart')
+    assert.equal(e.file, `${CART}/epic-cart.md`)
+    const o = await show(worker, 'initiative-onboarding/1')
+    assert.match(o.body ?? '', /^A shopper creates an account with an email address\./)
+    assert.equal(o.file, undefined)
+    const b = await show(worker, 'story-dark-mode.md')
+    assert.equal(b.file, '_bmad-output/backlog/story-dark-mode.md')
+  }, { initiative: 'all' })
 })

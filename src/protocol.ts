@@ -61,7 +61,7 @@ declare global {
     bodyLine?: number
     /** v6, when out of sync: the status the story file gives itself (Sprint status's is `status`). */
     fileStatus?: string
-    /** v7: the Plan's sections, after the story; `line` is the 1-based line of the section's heading in `file`. */
+    /** v7: the Plan's sections, after the story; `line` is the 1-based line of `file` the section's body starts on (body line k = file line `line + k`). */
     plan?: { file: string; sections: { title: string; body: string; line?: number }[] }
     tasks?: TaskLine[]
     /** v7 */
