@@ -48,7 +48,11 @@ async function choiceOf(orca: OrcaWorkerApi, ws: Workspace): Promise<VersionChoi
   return readPrefs(raw).version
 }
 
-const failed = (err: unknown) => ({ problem: 'failed' as const, error: ((err as Error)?.message ?? String(err)).trim() })
+/** A thrown error as a problem: `refused` when it says so (v7's ticket script refusing, in its own words), else `failed`. */
+const failed = (err: unknown) => ({
+  problem: (err as { problem?: unknown })?.problem === 'refused' ? ('refused' as const) : ('failed' as const),
+  error: ((err as Error)?.message ?? String(err)).trim()
+})
 const invalid = (error: string): ActResult => ({ ok: false, problem: 'failed', error })
 const noWorkspace = { ok: false, problem: 'no-workspace' as const }
 const noProject = { ok: false, problem: 'no-project' as const }

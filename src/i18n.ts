@@ -68,10 +68,8 @@ const en = {
   clearFilters: 'Clear filters',
   noFilterMatch: 'No story matches these filters',
   shownCount: (n: number, all: number) => (n === all ? `${all} items` : `${n} of ${all} items`),
-  labels: 'Labels',
-  nLabels: (n: number) => `${n} labels`,
-  noLabel: 'No label',
-  searchLabels: 'Search labels',
+  nEpics: (n: number) => `${n} epics`,
+  searchEpics: 'Search epics',
 
   // Full-screen view
   layout: 'Layout',
@@ -194,10 +192,8 @@ const fr: Messages = {
   clearFilters: 'Effacer les filtres',
   noFilterMatch: 'Aucune story ne correspond à ces filtres',
   shownCount: (n, all) => (n === all ? `${all} éléments` : `${n} sur ${all} éléments`),
-  labels: 'Étiquettes',
-  nLabels: (n) => `${n} étiquettes`,
-  noLabel: 'Sans étiquette',
-  searchLabels: 'Rechercher une étiquette',
+  nEpics: (n) => `${n} epics`,
+  searchEpics: 'Rechercher une epic',
 
   layout: 'Disposition',
   listView: 'Liste',

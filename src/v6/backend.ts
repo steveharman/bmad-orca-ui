@@ -5,16 +5,15 @@ import type { Backend } from '../backend'
 import '../protocol'
 import { epicSection, retroFileActions, sprintActions, tasksOf } from './detail'
 import { planFiles, readProject, type Reading } from './project'
+import { readyOf } from './ready'
 import { EPIC_STATUSES, STORY_STATUSES } from './statuses'
 
 export const v6: Backend = {
   version: 'v6',
 
   async list(root) {
-    const { items, progress } = await readProject(root)
-    // Ready (bmadui-7e8.7 refines it): stories ready for dev, in build order.
-    const ready = items.filter((b) => b.kind === 'story' && b.status === 'ready-for-dev').map((b) => b.id)
-    return { items, ready, statuses: STORY_STATUSES, epicStatuses: EPIC_STATUSES, epics: progress }
+    const { items, progress, sprint } = await readProject(root)
+    return { items, ready: readyOf(items, (sprint?.development ?? []).map((e) => e.key)), statuses: STORY_STATUSES, epicStatuses: EPIC_STATUSES, epics: progress }
   },
 
   async show(root, id) {

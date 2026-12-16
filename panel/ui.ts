@@ -128,7 +128,10 @@ const PROBLEMS = (): Record<BmadProblem, [string, string, string, string?]> => {
 /** A friendly empty state; the worker's raw words stay one click away for whoever wants them. */
 export function problemState(problem: BmadProblem, error?: string, id?: string) {
   const m = t()
-  const [icon, title, hint, command] = own(PROBLEMS(), problem) ?? PROBLEMS().failed
+  const [icon, title, generic, command] = own(PROBLEMS(), problem) ?? PROBLEMS().failed
+  // A refusal is BMAD's ticket script explaining itself (an older layout to migrate, a store to sync): its words are the hint.
+  const told = problem === 'refused' && error ? error : undefined
+  const hint = told ?? generic
   return html`
     <div>
       ${empty(
@@ -143,7 +146,7 @@ export function problemState(problem: BmadProblem, error?: string, id?: string) 
           : null,
         html`<button class="btn" type="button" onClick=${refresh}>${glyph(ICON.refresh)}${m.retry}</button>`
       )}
-      ${error ? html`<details class="raw"><summary>${m.details}</summary><pre>${error}</pre></details>` : null}
+      ${error && !told ? html`<details class="raw"><summary>${m.details}</summary><pre>${error}</pre></details>` : null}
     </div>
   `
 }

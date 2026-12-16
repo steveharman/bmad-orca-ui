@@ -2,7 +2,7 @@
 import { categoryOf, sections, statusNames } from '../../src/model.ts'
 import { ICON, STATUS } from '../glyphs.ts'
 import { back, open } from '../actions.ts'
-import { items, epicFor, readySet, search, shownList, epicProgress, visible, visibleWithDone } from '../data.ts'
+import { items, readySet, search, shownList, epicProgress, visible, visibleWithDone } from '../data.ts'
 import { anchorOf, glyph, html } from '../dom.ts'
 import { isOpen, openMenu } from '../menu.ts'
 import type { MenuItem } from '../menu.ts'
@@ -12,12 +12,12 @@ import { save, state, t } from '../state.ts'
 import type { Route } from '../state.ts'
 import { empty, listSkeleton, problemState, epicColor, groupGlyph, groupName, epicBar, wsName, statusLabel } from '../ui.ts'
 import { hideDoneBox } from '../hidedone.ts'
-import { clearLabels, labelChip } from '../labelchip.ts'
+import { clearEpics, epicChip } from '../epicchip.ts'
 import { boardView } from './board.ts'
 import { capped, emptyView, statusGroups } from './list.ts'
 
-/** `status`: a native status. `assignee`, `epic`: an empty string asks for none (nobody, no epic). */
-export type Filters = { status?: string; assignee?: string; epic?: string; ready?: boolean }
+/** `status`: a native status. The Epic filter lives in the shared preferences, not here. */
+export type Filters = { status?: string; ready?: boolean }
 export type WideView = 'list' | 'board' | 'epics'
 
 /** The items the filters keep. */
@@ -27,8 +27,6 @@ export function applyFilters(list: Item[]): Item[] {
   return list.filter(
     (b) =>
       (f.status === undefined || b.status === f.status) &&
-      (f.assignee === undefined || (b.assignee ?? '') === f.assignee) &&
-      (f.epic === undefined || (epicFor(b)?.id ?? '') === f.epic) &&
       (!f.ready || ready.has(b.id))
   )
 }
@@ -57,16 +55,16 @@ export function wideView() {
   return statusGroups(scope.filter((b) => b.kind === 'story'))
 }
 
-const clearAll = (): Filters => ({ status: undefined, assignee: undefined, epic: undefined, ready: undefined })
+const clearAll = (): Filters => ({ status: undefined, ready: undefined })
 
-/** Drops every filter, the label selection with them; Hide done stays as it is. */
+/** Drops every filter, the epic selection with them; Hide done stays as it is. */
 function clearFilters() {
-  if (state.prefs.labels.length) clearLabels()
+  if (state.prefs.epics.length) clearEpics()
   setFilter(clearAll())
 }
 
-/** Whether any filter, the label selection included, narrows the view. */
-const narrowed = () => Object.keys(state.ui.filters).length > 0 || visible().labels.length > 0
+/** Whether any filter, the epic selection included, narrows the view. */
+const narrowed = () => state.ui.filters.status !== undefined || Boolean(state.ui.filters.ready) || visible().chosenEpics.length > 0
 
 /** One section per epic: its progress, how its stories split by category, then the stories the filters keep. */
 function epicsWide(scope: Item[]) {
@@ -168,9 +166,6 @@ function FilterBar() {
   const m = t()
   const f = state.ui.filters
   const all = items()
-  const people = [...new Set(all.map((b) => b.assignee).filter((x): x is string => Boolean(x)))].sort()
-  const epics = all.filter((b) => b.kind === 'epic')
-  const epicTitle = (id: string) => epics.find((e) => e.id === id)?.title ?? id
   const chip = (key: string, label: string, value: string | null, list: () => MenuItem[], clear: Filters, search = false) =>
     html`<span key=${key} class=${`fchip${value === null ? '' : ' on'}`}>
       <button
@@ -201,35 +196,7 @@ function FilterBar() {
           })),
         { status: undefined }
       )}
-      ${people.length
-        ? chip(
-            'assignee',
-            m.assignee,
-            f.assignee === undefined ? null : f.assignee || m.nobody,
-            () => [
-              ...people.map((p) => ({ label: p, icon: ICON.user, check: f.assignee === p, run: () => setFilter({ assignee: p }) })),
-              'sep' as const,
-              { label: m.nobody, check: f.assignee === '', run: () => setFilter({ assignee: '' }) }
-            ],
-            { assignee: undefined },
-            people.length > 8
-          )
-        : null}
-      ${labelChip()}
-      ${epics.length
-        ? chip(
-            'epic',
-            m.epic,
-            f.epic === undefined ? null : f.epic ? epicTitle(f.epic) : m.noEpic,
-            () => [
-              ...epics.map((e) => ({ label: e.title, icon: ICON.epic, check: f.epic === e.id, run: () => setFilter({ epic: e.id }) })),
-              'sep' as const,
-              { label: m.noEpic, check: f.epic === '', run: () => setFilter({ epic: '' }) }
-            ],
-            { epic: undefined },
-            epics.length > 8
-          )
-        : null}
+      ${epicChip()}
       <button key="ready" type="button" class=${`fchip toggle${f.ready ? ' on' : ''}`} aria-pressed=${String(Boolean(f.ready))} onClick=${() => setFilter({ ready: f.ready ? undefined : true })}>
         ${glyph(STATUS.todo, 'st todo')}${m.readyOnly}
       </button>
