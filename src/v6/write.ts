@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { insideWorkspace } from '../inside'
 import '../protocol'
 import { readProject, statusAt } from './project'
-import { EPIC_STATUSES, SPEC_AGREES, STORY_STATUSES } from './statuses'
+import { EPIC_STATUSES, SPEC_AGREES, STATUSES } from './statuses'
 import { readSprintStatus } from './yaml'
 
 const refuse = (error: string): ActResult => ({ ok: false, problem: 'failed', error })
@@ -49,7 +49,7 @@ function stamp(old: string, now = new Date()): string {
 export async function setStatus(root: string, action: ItemAction): Promise<ActResult> {
   const value = action.value ?? ''
   const epic = action.action === 'epic-status'
-  const allowed = (epic ? EPIC_STATUSES : STORY_STATUSES).map((s) => s.name)
+  const allowed = (epic ? EPIC_STATUSES : STATUSES).map((s) => s.name)
   if (!allowed.includes(value)) return refuse(`“${value}” is not a v6 ${epic ? 'epic' : 'story'} status.`)
 
   const { items, files, folders } = await readProject(root)

@@ -8,32 +8,9 @@ import { outputFolder } from '../detect'
 import '../protocol'
 import { epicDetail, storyDetail } from './detail'
 import { ALL, initiativesOf } from './initiatives'
+import { EPIC_STATUSES, STATUSES } from './statuses'
 import { ScriptError, tickets, whyReadOnly } from './tickets'
 import { act } from './write'
-
-/**
- * v7's story statuses in board order, each with its category. `planned` is the plugin's name for a story with no
- * Plan yet (the script's empty status); the rest are the Plan statuses tickets.py knows.
- */
-export const STATUSES: StatusDef[] = [
-  { name: 'planned', category: 'todo' },
-  { name: 'draft', category: 'todo' },
-  { name: 'ready-for-dev', category: 'todo' },
-  { name: 'in-progress', category: 'doing' },
-  { name: 'in-review', category: 'review' },
-  { name: 'built', category: 'review' },
-  { name: 'done', category: 'done' },
-  { name: 'blocked', category: 'blocked' },
-  { name: 'dropped', category: 'dropped' }
-]
-
-/** An epic's (container's) statuses: v7 allows in-progress, done and dropped; `planned` is an epic with no status line yet. */
-export const EPIC_STATUSES: StatusDef[] = [
-  { name: 'planned', category: 'todo' },
-  { name: 'in-progress', category: 'doing' },
-  { name: 'done', category: 'done' },
-  { name: 'dropped', category: 'dropped' }
-]
 
 /** One row of `tickets.py status`, the fields read here. */
 type Row = {

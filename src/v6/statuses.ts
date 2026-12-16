@@ -1,8 +1,8 @@
 // v6's native statuses, as Sprint status (sprint-status.yaml) names them, in the order work moves through them.
 import '../protocol'
 
-/** Story statuses: the board's columns, left to right. */
-export const STORY_STATUSES: StatusDef[] = [
+/** A story's statuses: the board's columns, left to right. */
+export const STATUSES: StatusDef[] = [
   { name: 'backlog', category: 'todo' },
   { name: 'ready-for-dev', category: 'todo' },
   { name: 'in-progress', category: 'doing' },
@@ -10,6 +10,7 @@ export const STORY_STATUSES: StatusDef[] = [
   { name: 'done', category: 'done' }
 ]
 
+/** An epic's statuses. */
 export const EPIC_STATUSES: StatusDef[] = [
   { name: 'backlog', category: 'todo' },
   { name: 'in-progress', category: 'doing' },
@@ -20,7 +21,7 @@ export const EPIC_STATUSES: StatusDef[] = [
 const LEGACY: Record<string, string> = { drafted: 'ready-for-dev', contexted: 'in-progress' }
 
 /** A status as read, lower-cased and with legacy values mapped: `Drafted` reads `ready-for-dev`. */
-export const current = (status: string) => {
+export const canonicalStatus = (status: string) => {
   const s = status.trim().toLowerCase()
   return Object.hasOwn(LEGACY, s) ? LEGACY[s] : s
 }

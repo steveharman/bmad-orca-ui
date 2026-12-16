@@ -4,7 +4,7 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { isAbsolute, join, relative } from 'node:path'
 import { valueOf } from '../detect'
 import '../protocol'
-import { current, SPEC_AGREES } from './statuses'
+import { canonicalStatus, SPEC_AGREES } from './statuses'
 import { readFrontmatter } from '../frontmatter'
 import { readSprintStatus, scalar, type SprintStatus } from './yaml'
 
@@ -199,8 +199,8 @@ export async function readProject(root: string): Promise<Reading> {
   for (const { key, value } of sprint?.development ?? []) {
     let m: RegExpExecArray | null
     if ((m = RETRO_KEY.exec(key))) retro.set(String(Number(m[1])), value)
-    else if ((m = EPIC_KEY.exec(key))) epicStatus.set(String(Number(m[1])), current(value))
-    else if ((m = STORY_KEY.exec(key))) sprintStories.set(`${Number(m[1])}.${Number(m[2])}${m[3]}`, { key, status: current(value) })
+    else if ((m = EPIC_KEY.exec(key))) epicStatus.set(String(Number(m[1])), canonicalStatus(value))
+    else if ((m = STORY_KEY.exec(key))) sprintStories.set(`${Number(m[1])}.${Number(m[2])}${m[3]}`, { key, status: canonicalStatus(value) })
   }
 
   // Stories may sit in a subfolder Sprint status names (story_location), not only in the implementation folder.
@@ -216,7 +216,7 @@ export async function readProject(root: string): Promise<Reading> {
   const stories: Item[] = numbers.map((num) => {
     const s = sprintStories.get(num)
     const f = files.get(num)
-    const own = f?.status ? (f.spec ? f.status.trim().toLowerCase() : current(f.status)) : undefined
+    const own = f?.status ? (f.spec ? f.status.trim().toLowerCase() : canonicalStatus(f.status)) : undefined
     const title = titles.stories.get(num) || f?.title || s?.key || `Story ${num}`
     const [e, n, x] = order(num)
     const status = s?.status ?? (own && !f?.spec ? own : 'backlog')

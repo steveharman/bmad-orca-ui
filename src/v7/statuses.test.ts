@@ -1,9 +1,37 @@
-// v7's statuses through the panel's model: which side panel group, which board column, what Hide done hides.
-import { assert, test } from 'orca/testing'
+// The statuses a v7 project's list declares, through the panel's model: which side panel group, which board column, what Hide done hides.
+import { cp, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import * as model from '../model.ts'
-import { EPIC_STATUSES, STATUSES } from './backend.ts'
+import * as main from '../worker.ts'
 
-model.useStatuses(STATUSES, EPIC_STATUSES)
+const FIXTURES = fileURLToPath(new URL('../../test/fixtures/', import.meta.url))
+
+/** The statuses bmad.list declares for a copy of fixture `name`, as the panel receives them. */
+async function declared(name: string): Promise<{ statuses: StatusDef[]; epicStatuses: StatusDef[] }> {
+  const dir = await mkdtemp(join(tmpdir(), `bmad-ui-${name}-`))
+  await cp(join(FIXTURES, name), dir, { recursive: true })
+  const host = mockHost({
+    results: {
+      'workspace.readContext': { branch: 'main', displayName: 'w', terminals: [], workspaceId: `r::${dir}` },
+      'workspace.list': { workspaces: [{ id: `r::${dir}`, kind: 'worktree', name: 'w', path: dir, branch: 'main', hostId: null }], truncated: false }
+    }
+  })
+  const worker = await mountWorker(main, { host })
+  try {
+    const list = await worker.request('bmad.list')
+    assert.equal(list.problem, undefined, list.error ?? '')
+    return { statuses: list.statuses ?? [], epicStatuses: list.epicStatuses ?? [] }
+  } finally {
+    await worker.deactivate()
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+const v7 = await declared('v7')
+model.useStatuses(v7.statuses, v7.epicStatuses)
 
 const story = (id: string, status: string): Item => ({ id, kind: 'story', title: `Story ${id}`, status })
 

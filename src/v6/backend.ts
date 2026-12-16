@@ -6,7 +6,7 @@ import '../protocol'
 import { epicSection, retroFileActions, sprintActions, tasksOf } from './detail'
 import { epicsListFiles, foldersOf, readProject, type Reading } from './project'
 import { readyOf } from './ready'
-import { EPIC_STATUSES, STORY_STATUSES } from './statuses'
+import { EPIC_STATUSES, STATUSES } from './statuses'
 import { setStatus } from './write'
 import { tickLine } from '../tick'
 
@@ -20,7 +20,7 @@ export const v6: Backend = {
 
   async list(root) {
     const { items, progress, sprint } = await readProject(root)
-    return { items, ready: readyOf(items, (sprint?.development ?? []).map((e) => e.key)), statuses: STORY_STATUSES, epicStatuses: EPIC_STATUSES, epics: progress }
+    return { items, ready: readyOf(items, (sprint?.development ?? []).map((e) => e.key)), statuses: STATUSES, epicStatuses: EPIC_STATUSES, epics: progress }
   },
 
   async show(root, id) {
