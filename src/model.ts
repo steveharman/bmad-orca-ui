@@ -205,9 +205,21 @@ export function initials(name: string) {
   return (words[0][0] + words[words.length - 1][0]).toUpperCase()
 }
 
-/** A stable hue for a name or id, so an epic or a person keeps the same colour everywhere. */
+/**
+ * A stable hue for a name or id, so an epic or a person keeps the same colour everywhere. Numbered ids (v6's
+ * `epic-1`, `epic-2` …) step by the golden angle, so neighbours always look different; anything else is hashed.
+ */
 export function hue(text: string) {
-  let h = 0
-  for (const c of text) h = (h * 31 + c.codePointAt(0)!) % 360
-  return h
+  const numbered = /^(.*?)(\d+)$/.exec(text)
+  if (numbered) return Math.round(scatter(numbered[1]) + Number(numbered[2]) * 137.508) % 360
+  return scatter(text)
+}
+
+/** A well-mixed hash (FNV-1a, then MurmurHash3's finaliser) folded onto the colour wheel. */
+function scatter(text: string) {
+  let h = 0x811c9dc5
+  for (const c of text) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193)
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return ((h ^ (h >>> 16)) >>> 0) % 360
 }

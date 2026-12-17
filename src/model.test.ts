@@ -271,3 +271,14 @@ test('a story whose epic is not in the list counts as having no epic', () => {
   const list = [epic('E1'), story('orphan', 'backlog', { epic: 'E9' })]
   assert.deepEqual(ids(model.viewOf(list, undefined, { ...none, epics: [model.NO_EPIC] }).items), ['orphan'])
 })
+
+test('consecutive epic ids get clearly different hues', () => {
+  const hues = Array.from({ length: 12 }, (_, i) => model.hue(`epic-${i + 1}`))
+  // Neighbours in the list should never look alike: at least 30° apart around the wheel.
+  for (let i = 1; i < hues.length; i++) {
+    const gap = Math.abs(hues[i] - hues[i - 1])
+    assert.ok(Math.min(gap, 360 - gap) >= 30, `epic-${i} and epic-${i + 1} are ${Math.min(gap, 360 - gap)}° apart`)
+  }
+  // And together they spread over the wheel, not one corner of it.
+  assert.ok(new Set(hues.map((h) => Math.floor(h / 60))).size >= 5, 'twelve epics cover at least five of six 60° sectors')
+})
