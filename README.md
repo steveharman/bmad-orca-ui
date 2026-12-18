@@ -1,4 +1,4 @@
-<h1 align="center">BMAD UI</h1>
+<h1 align="center">BMAD Orca UI</h1>
 
 <p align="center">Your <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a> epics and stories beside your agents in <a href="https://www.onorca.dev">Orca</a>, and full screen in its middle: see where the sprint stands and move stories along, for BMAD v6 and v7 projects.</p>
 
@@ -31,18 +31,18 @@ orca plugin uninstall steveharman.bmad-orca-ui
 
 ## Credit
 
-BMAD UI is a copy of **[Beads UI](https://github.com/maximechbt/beads-orca-ui)** by **Maxime Chabert** ([@maximechbt](https://github.com/maximechbt)), MIT licensed, taken from version 2.2.0 plus the Hide done, Label filter and follow-focused-workspace changes. Its look, its layouts, its keyboard and most of its panel code are Beads UI's; what changed is where the data comes from. The original licence is kept in [LICENSE](LICENSE).
+BMAD Orca UI is a copy of **[Beads UI](https://github.com/maximechbt/beads-orca-ui)** by **Maxime Chabert** ([@maximechbt](https://github.com/maximechbt)), MIT licensed, taken from version 2.2.0 plus the Hide done, Label filter and follow-focused-workspace changes. Its look, its layouts, its keyboard and most of its panel code are Beads UI's; what changed is where the data comes from. The original licence is kept in [LICENSE](LICENSE).
 
 ## What it shows
 
-BMAD UI finds the BMAD project in the focused workspace and tells v6 from v7 by its files; the version badge in the header names the version in use and lets you choose another for this workspace. It follows the workspace you focus, and reloads by itself when BMAD's files change.
+BMAD Orca UI finds the BMAD project in the focused workspace and tells v6 from v7 by its files; the version badge in the header names the version in use and lets you choose another for this workspace. It follows the workspace you focus, and reloads by itself when BMAD's files change.
 
 - **All**: the stories grouped by status category (To do, In progress, Review, Done, and v7's Blocked and Dropped).
 - **Ready**: what BMAD would pick up next: for v6, the stories ready for dev, then the next backlog story of the earliest unfinished epic; for v7, what its ticket script's `next` says is ready to start.
 - **Epics**: each epic with its progress bar, its retrospective and its stories, then the stories with no epic. Filter by epic, search, and hide what is done.
 - **Detail**: a story's text and Tasks (v6) or its Plan's sections and Tasks (v7), its risk and blocked reason (v7); an epic's text, whether its retrospective exists, and its open retrospective action items (v6). **Open in editor** opens the item's file, and its Plan, in Orca.
 - **Initiative** (v7): pick which initiative to show, BMAD's active one by default, or All. BMAD's own configuration is never changed.
-- **Full screen**: the **expand** button opens BMAD UI in the middle of Orca, with List, Board and Epics layouts. The board has one column per status of your BMAD version; drag a card to change its status, drag a column to reorder.
+- **Full screen**: the **expand** button opens BMAD Orca UI in the middle of Orca, with List, Board and Epics layouts. The board has one column per status of your BMAD version; drag a card to change its status, drag a column to reorder.
 
 Orca shows a plugin in its middle only as the editor of a file, so the plugin opens an empty `.bmad-board` file at the workspace root and keeps it out of git through `.git/info/exclude`, which is never committed.
 

@@ -1,8 +1,8 @@
 {
   "manifestVersion": 2,
   "id": "bmad-orca-ui",
-  "name": "BMAD UI",
-  "version": "0.1.0",
+  "name": "BMAD Orca UI",
+  "version": "0.1.1",
   "description": "Your BMAD Method epics and stories beside your agents, and full screen in the middle of Orca: see where the sprint stands and move stories along, for BMAD v6 and v7 projects.",
   "author": {
     "name": "steveharman"

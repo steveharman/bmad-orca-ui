@@ -1,4 +1,4 @@
-# BMAD UI
+# BMAD Orca UI
 
 ## Product
 

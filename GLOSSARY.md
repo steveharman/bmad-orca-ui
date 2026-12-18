@@ -1,4 +1,4 @@
-# BMAD UI
+# BMAD Orca UI
 
 An Orca side panel and full-screen view for seeing and moving along the epics, stories and tasks a BMAD Method project keeps in its own files. It is a sibling of Beads UI, reading BMAD's files instead of a Beads database.
 

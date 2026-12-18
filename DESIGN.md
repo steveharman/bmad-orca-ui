@@ -1,5 +1,5 @@
 ---
-name: BMAD UI
+name: BMAD Orca UI
 description: A Linear-grade list of BMAD epics and stories, living in Orca's right sidebar. Inherited from Beads UI: the look is kept unchanged.
 colors:
   accent-indigo: "#5e6ad2"
