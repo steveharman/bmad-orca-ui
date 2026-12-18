@@ -8,7 +8,7 @@ Outcome of the grilling session on 2026-12-16. Input for `to-spec`. Terms are de
 
 ## Starting point
 
-- Copy the code from `/Volumes/External/steveharman/beads-orca-ui-combined` (branch `combined`: upstream 2.2.0 plus the user's unmerged Hide done, Label filter and follow-focused-workspace-by-id work) into `/Volumes/External/steveharman/orca-bmad-plugin`, and `git init` it as a fresh repo. Credit the original in the first commit and the README.
+- Copy the code from the local Beads UI checkout (branch `combined`: upstream 2.2.0 plus the user's unmerged Hide done, Label filter and follow-focused-workspace-by-id work) into this repo, and `git init` it as a fresh repo. Credit the original in the first commit and the README.
 - Keep Beads UI's look, layout, keyboard shortcuts, English and French text, side panel and full-screen view (List, Board, Epics layouts), per-workspace caching and storage approach.
 - Architecture stays the same: a trusted Node worker does all file and process work; the panel talks to it only through `orca.plugin.request` handlers (`bmad.*`, replacing `beads.*`).
 

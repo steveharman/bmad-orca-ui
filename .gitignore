@@ -10,3 +10,14 @@
 node_modules/
 .orca/
 .impeccable/
+
+# Local workflow setup (Beads tracker and coding-agent config): kept on disk, not published
+.beads/
+.claude/
+.codex/
+.cursor/
+.agents/
+AGENTS.md
+CLAUDE.md
+.beads-board
+.bmad-board
