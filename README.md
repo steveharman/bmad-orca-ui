@@ -4,6 +4,31 @@
 
 <p align="center"><sub>A community plugin. Not affiliated with or endorsed by the BMAD Method project or by Orca.</sub></p>
 
+## Install
+
+You need [Orca](https://www.onorca.dev) 1.4.248 or later. For v7 projects, changes go through BMAD's own ticket script, which needs [uv](https://docs.astral.sh/uv/); without uv, v7 projects are shown read-only.
+
+```bash
+orca plugin install steveharman/bmad-orca-ui
+```
+
+Orca lists the access the plugin asks for (see [Access it asks for](#access-it-asks-for)) and prints a command ending in `--approve <fingerprint>`. Run that command to approve and install.
+
+Then open the **BMAD** panel from Orca's right sidebar, or run:
+
+```bash
+orca plugin open steveharman.bmad-orca-ui
+```
+
+It follows the focused workspace. In a workspace with no BMAD project it says so.
+
+To update to the latest version, or to remove it:
+
+```bash
+orca plugin update steveharman.bmad-orca-ui
+orca plugin uninstall steveharman.bmad-orca-ui
+```
+
 ## Credit
 
 BMAD UI is a copy of **[Beads UI](https://github.com/maximechbt/beads-orca-ui)** by **Maxime Chabert** ([@maximechbt](https://github.com/maximechbt)), MIT licensed, taken from version 2.2.0 plus the Hide done, Label filter and follow-focused-workspace changes. Its look, its layouts, its keyboard and most of its panel code are Beads UI's; what changed is where the data comes from. The original licence is kept in [LICENSE](LICENSE).
